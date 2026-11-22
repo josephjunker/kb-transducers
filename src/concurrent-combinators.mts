@@ -1,6 +1,6 @@
 import type { Transformation, ConsumerFactory } from "./types.mts";
 
-export function forkJoin<In, Out>(
+export function fork<In, Out>(
     fn: (t: In) => boolean,
     yes: Transformation<In, Out>,
     no: Transformation<In, Out>,

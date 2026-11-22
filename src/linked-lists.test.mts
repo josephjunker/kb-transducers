@@ -51,21 +51,20 @@ export function collectList<T>(): ConsumerFactory<T, List<T>> {
 export function consumeList<In, Out, Final>(
     transformation: Transformation<In, Out>,
     collector: () => ConsumerFactory<Out, Final>,
-): (list: List<In>) => Final {
+    list: List<In>,
+): Final {
     const k = transformation(collector())();
 
-    return (list: List<In>) => {
-        let current = list;
-        while (current.tag === "Cons") {
-            const result = k.step(current.head);
+    let current = list;
+    while (current.tag === "Cons") {
+        const result = k.step(current.head);
 
-            if (result) {
-                return k.collect();
-            }
-
-            current = current.tail;
+        if (result) {
+            return k.collect();
         }
 
-        return k.collect();
-    };
+        current = current.tail;
+    }
+
+    return k.collect();
 }
