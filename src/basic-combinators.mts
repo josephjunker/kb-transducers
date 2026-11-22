@@ -55,7 +55,79 @@ export function take<A>(count: number): Transformation<A, A> {
     };
 }
 
-export function concatArrays<A>(): Transformation<Array<A>, A> {
+export function drop<A>(count: number): Transformation<A, A> {
+    if (count < 0) throw new Error("count must be >= 0");
+
+    return function <Final>(
+        next: ConsumerFactory<A, Final>,
+    ): ConsumerFactory<A, Final> {
+        return () => {
+            const k = next();
+
+            let dropped = 0;
+
+            return {
+                step: (a: A) => {
+                    dropped++;
+                    if (dropped > count) {
+                        return k.step(a);
+                    } else {
+                        return false;
+                    }
+                },
+                collect: () => k.collect(),
+            };
+        };
+    };
+}
+
+export function takeWhile<A>(
+    predicate: (a: A) => boolean,
+): Transformation<A, A> {
+    return function <Final>(
+        next: ConsumerFactory<A, Final>,
+    ): ConsumerFactory<A, Final> {
+        return () => {
+            const k = next();
+
+            let stillTaking = true;
+
+            return {
+                step: (a: A) => {
+                    stillTaking = stillTaking && predicate(a);
+                    if (stillTaking) return k.step(a);
+                    return true;
+                },
+                collect: () => k.collect(),
+            };
+        };
+    };
+}
+
+export function dropWhile<A>(
+    predicate: (a: A) => boolean,
+): Transformation<A, A> {
+    return function <Final>(
+        next: ConsumerFactory<A, Final>,
+    ): ConsumerFactory<A, Final> {
+        return () => {
+            const k = next();
+
+            let stillDropping = true;
+
+            return {
+                step: (a: A) => {
+                    stillDropping = stillDropping && predicate(a);
+                    if (stillDropping) return false;
+                    return k.step(a);
+                },
+                collect: () => k.collect(),
+            };
+        };
+    };
+}
+
+export function concat<A>(): Transformation<Array<A>, A> {
     return function <Final>(
         next: ConsumerFactory<A, Final>,
     ): ConsumerFactory<Array<A>, Final> {
@@ -77,7 +149,7 @@ export function concatArrays<A>(): Transformation<Array<A>, A> {
     };
 }
 
-export function arrayPartitions<A>(size: number): Transformation<A, Array<A>> {
+export function partition<A>(size: number): Transformation<A, Array<A>> {
     if (size <= 0) throw new Error("Minimum partition size is 1");
 
     return function <Final>(
@@ -111,7 +183,7 @@ export function arrayPartitions<A>(size: number): Transformation<A, Array<A>> {
     };
 }
 
-export function arrayPartitionsBy<A, B>(
+export function partitionBy<A, B>(
     fn: (a: A) => B,
 ): Transformation<A, Array<A>> {
     return function <Final>(

@@ -1,12 +1,15 @@
 import { suite } from "uvu";
 import * as assert from "uvu/assert";
 import {
-    arrayPartitions,
-    arrayPartitionsBy,
-    concatArrays,
+    partition,
+    partitionBy,
+    concat,
     filter,
     map,
     take,
+    drop,
+    takeWhile,
+    dropWhile,
 } from "./basic-combinators.mts";
 import { consumeArray } from "./consumers.mts";
 import { collectArray } from "./collectors.mts";
@@ -144,12 +147,154 @@ test_take("commutes with map", () => {
 
 test_take.run();
 
+const test_drop = suite("drop");
+
+test_drop("basic functionality", () => {
+    fc.property(
+        fc.nat(10),
+        fc.array(fc.nat(), { maxLength: 20 }),
+        (size, arr) => {
+            const taken = consumeArray(drop(size), collectArray, arr);
+            if (size <= arr.length) {
+                assert.equal(taken.length, size);
+                assert.equal(taken, arr.slice(0, size));
+            } else {
+                assert.equal(taken.length, arr.length);
+                assert.equal(taken, []);
+            }
+        },
+    );
+});
+
+test_drop("commutes with map", () => {
+    fc.property(
+        fc.nat(10),
+        fc.array(fc.nat(), { maxLength: 20 }),
+        fc.func(fc.nat()),
+        (size, arr, fn) => {
+            const takenFirst = consumeArray(
+                Pipeline.start(drop(size)).into(map(fn)).end(),
+                collectArray,
+                arr,
+            );
+
+            const mappedFirst = consumeArray(
+                Pipeline.start(map(fn)).into(drop(size)).end(),
+                collectArray,
+                arr,
+            );
+
+            assert.equal(takenFirst, mappedFirst);
+        },
+    );
+});
+
+test_drop.run();
+
+const test_takeWhile = suite("takeWhile");
+
+test_takeWhile("basic example", () => {
+    const input = [1, 2, 3, 4, 5, 6, 1, 2, 3];
+    const result = consumeArray(
+        takeWhile((x) => x < 5),
+        collectArray,
+        input,
+    );
+
+    assert.equal(result, [1, 2, 3, 4]);
+});
+
+test_takeWhile("all or nothing", () => {
+    fc.property(fc.array(fc.nat()), (arr) => {
+        assert.equal(
+            consumeArray(
+                takeWhile(() => true),
+                collectArray,
+                arr,
+            ),
+            arr,
+        );
+        assert.equal(
+            consumeArray(
+                takeWhile(() => false),
+                collectArray,
+                arr,
+            ),
+            [],
+        );
+    });
+});
+
+test_takeWhile("idempotent", () => {
+    fc.property(fc.array(fc.nat()), fc.func(fc.boolean()), (arr, fn) => {
+        const once = consumeArray(takeWhile(fn), collectArray, arr);
+        const twice = consumeArray(
+            Pipeline.start(takeWhile(fn)).into(takeWhile(fn)).end(),
+            collectArray,
+            arr,
+        );
+
+        assert.equal(once, twice);
+    });
+});
+
+test_takeWhile.run();
+
+const test_dropWhile = suite("dropWhile");
+
+test_dropWhile("basic example", () => {
+    const input = [1, 2, 3, 4, 5, 6, 1, 2, 3];
+    const result = consumeArray(
+        dropWhile((x) => x < 5),
+        collectArray,
+        input,
+    );
+
+    assert.equal(result, [5, 6, 1, 2, 3]);
+});
+
+test_dropWhile("all or nothing", () => {
+    fc.property(fc.array(fc.nat()), (arr) => {
+        assert.equal(
+            consumeArray(
+                dropWhile(() => false),
+                collectArray,
+                arr,
+            ),
+            arr,
+        );
+        assert.equal(
+            consumeArray(
+                dropWhile(() => true),
+                collectArray,
+                arr,
+            ),
+            [],
+        );
+    });
+});
+
+test_dropWhile("idempotent", () => {
+    fc.property(fc.array(fc.nat()), fc.func(fc.boolean()), (arr, fn) => {
+        const once = consumeArray(dropWhile(fn), collectArray, arr);
+        const twice = consumeArray(
+            Pipeline.start(dropWhile(fn)).into(dropWhile(fn)).end(),
+            collectArray,
+            arr,
+        );
+
+        assert.equal(once, twice);
+    });
+});
+
+test_dropWhile.run();
+
 const test_concatArrays = suite("concatArrays");
 
 test_concatArrays("equivalence with array operations", () => {
     fc.property(fc.array(fc.array(fc.nat())), (input) => {
         const viaFlat = input.flat();
-        const viaTransduce = consumeArray(concatArrays(), collectArray, input);
+        const viaTransduce = consumeArray(concat(), collectArray, input);
         assert.equal(viaFlat, viaTransduce);
     });
 });
@@ -160,9 +305,9 @@ const test_arrayPartitions = suite("arrayPartitions");
 
 test_arrayPartitions("basic example", () => {
     const input = [1, 2, 3, 4, 5, 6, 7, 8];
-    const oneGroups = consumeArray(arrayPartitions(1), collectArray, input);
-    const twoGroups = consumeArray(arrayPartitions(2), collectArray, input);
-    const threeGroups = consumeArray(arrayPartitions(3), collectArray, input);
+    const oneGroups = consumeArray(partition(1), collectArray, input);
+    const twoGroups = consumeArray(partition(2), collectArray, input);
+    const threeGroups = consumeArray(partition(3), collectArray, input);
 
     assert.equal(oneGroups, [[1], [2], [3], [4], [5], [6], [7], [8]]);
     assert.equal(twoGroups, [
@@ -183,9 +328,7 @@ test_arrayPartitions("identity with concat", () => {
         assert.equal(
             arr,
             consumeArray(
-                Pipeline.start(arrayPartitions(size))
-                    .into(concatArrays())
-                    .end(),
+                Pipeline.start(partition(size)).into(concat()).end(),
                 collectArray,
                 arr,
             ),
@@ -208,7 +351,7 @@ test_arrayPartitionsBy("basic example", () => {
     ];
 
     const actual = consumeArray(
-        arrayPartitionsBy((x) => x),
+        partitionBy((x) => x),
         collectArray,
         input,
     );
