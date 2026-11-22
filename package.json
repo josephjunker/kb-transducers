@@ -1,0 +1,15 @@
+{
+  "name": "plumbable-transforms",
+  "version": "1.0.0",
+  "description": "Composable transformers for sequential data",
+  "keywords": [
+    "transducers"
+  ],
+  "license": "MIT",
+  "author": "Joseph Junker",
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  }
+}
