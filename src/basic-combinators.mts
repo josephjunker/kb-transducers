@@ -77,7 +77,9 @@ export function concatArrays<A>(): Transformation<Array<A>, A> {
     };
 }
 
-export function partitionArrays<A>(size: number): Transformation<A, Array<A>> {
+export function arrayPartitions<A>(size: number): Transformation<A, Array<A>> {
+    if (size <= 0) throw new Error("Minimum partition size is 1");
+
     return function <Final>(
         next: ConsumerFactory<Array<A>, Final>,
     ): ConsumerFactory<A, Final> {
@@ -92,6 +94,7 @@ export function partitionArrays<A>(size: number): Transformation<A, Array<A>> {
                     currentPartition.push(a);
                     if (currentPartition.length === size) {
                         isDone = k.step(currentPartition);
+                        currentPartition = [];
                         return isDone;
                     }
                     return false;
@@ -108,7 +111,7 @@ export function partitionArrays<A>(size: number): Transformation<A, Array<A>> {
     };
 }
 
-export function partitionArraysBy<A, B>(
+export function arrayPartitionsBy<A, B>(
     fn: (a: A) => B,
 ): Transformation<A, Array<A>> {
     return function <Final>(
@@ -129,12 +132,13 @@ export function partitionArraysBy<A, B>(
                     if (currentPartition.length === 0) {
                         currentPartition.push(a);
                         lastResult = separatorResult;
+                        return false;
                     }
 
                     if (separatorResult !== lastResult) {
                         isDone = k.step(currentPartition);
                         lastResult = separatorResult;
-                        currentPartition = [];
+                        currentPartition = [a];
                     } else {
                         currentPartition.push(a);
                     }
