@@ -1,3 +1,4 @@
+import { collectArray } from "./collectors.mts";
 import type { Transformation, ConsumerFactory } from "./types.mts";
 
 export function consumeArray<In, Out, Final>(
@@ -18,4 +19,20 @@ export function consumeArray<In, Out, Final>(
     }
 
     return k.collect();
+}
+
+export function transformArray<In, Out>(
+    transformation: Transformation<In, Out>,
+    arr: Array<In>,
+): Out[] {
+    return consumeArray<In, Out, Out[]>(transformation, collectArray, arr);
+}
+
+export function reduceArray<In, Out, Final>(
+    transformation: Transformation<In, Out>,
+    arr: Array<In>,
+    acc: Final,
+    fn: (acc: Final, x: Out) => Final,
+): Final {
+    throw new Error("Not implemented");
 }

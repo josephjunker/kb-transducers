@@ -149,7 +149,7 @@ export function concat<A>(): Transformation<Array<A>, A> {
     };
 }
 
-export function partition<A>(size: number): Transformation<A, Array<A>> {
+export function partitionLax<A>(size: number): Transformation<A, Array<A>> {
     if (size <= 0) throw new Error("Minimum partition size is 1");
 
     return function <Final>(
@@ -178,6 +178,34 @@ export function partition<A>(size: number): Transformation<A, Array<A>> {
 
                     return k.collect();
                 },
+            };
+        };
+    };
+}
+
+export function partitionStrict<A>(size: number): Transformation<A, Array<A>> {
+    if (size <= 0) throw new Error("Minimum partition size is 1");
+
+    return function <Final>(
+        next: ConsumerFactory<Array<A>, Final>,
+    ): ConsumerFactory<A, Final> {
+        return () => {
+            const k = next();
+
+            let currentPartition: Array<A> = [];
+            let isDone = false;
+
+            return {
+                step: (a: A) => {
+                    currentPartition.push(a);
+                    if (currentPartition.length === size) {
+                        isDone = k.step(currentPartition);
+                        currentPartition = [];
+                        return isDone;
+                    }
+                    return false;
+                },
+                collect: k.collect,
             };
         };
     };
@@ -225,6 +253,34 @@ export function partitionBy<A, B>(
                     return k.collect();
                 },
             };
+        };
+    };
+}
+
+export function first<A>(): Transformation<A, A> {
+    return function <Final>(
+        next: ConsumerFactory<A, Final>,
+    ): ConsumerFactory<A, Final> {
+        return () => {
+            const k = next();
+
+            return {
+                step: (a) => {
+                    k.step(a);
+                    return true;
+                },
+                collect: k.collect,
+            };
+        };
+    };
+}
+
+export function identity<A>(): Transformation<A, A> {
+    return function <Final>(
+        next: ConsumerFactory<A, Final>,
+    ): ConsumerFactory<A, Final> {
+        return () => {
+            return next();
         };
     };
 }
