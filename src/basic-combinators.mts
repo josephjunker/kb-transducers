@@ -284,3 +284,7 @@ export function identity<A>(): Transformation<A, A> {
         };
     };
 }
+
+// next up:
+// unique (primitive), uniqueBy (mapping to primitive)
+// dedupe (primitive), dedupeBy

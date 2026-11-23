@@ -1,8 +1,8 @@
 import { suite } from "uvu";
 import * as assert from "uvu/assert";
-import { map, take } from "./basic-combinators.mts";
-import { fork } from "./concurrent-combinators.mts";
-import { consumeArray } from "./consumers.mts";
+import { filter, map, take } from "./basic-combinators.mts";
+import { branch, fork, forkZip } from "./concurrent-combinators.mts";
+import { consumeArray, transformArray } from "./consumers.mts";
 import { collectArray } from "./collectors.mts";
 import { Pipeline } from "./pipeline.mts";
 
@@ -68,3 +68,80 @@ test_fork("Early termination on both sides", () => {
 });
 
 test_fork.run();
+
+const test_forkZip = suite("forkZip");
+
+test_forkZip("buffers, without take", () => {
+    const input = [1, 3, 2, 4, 6, 5, 7];
+
+    const pipeline = forkZip(
+        (x: number) => x % 2 === 0,
+        map((x) => String(x)),
+        map((x) => x + 10),
+        (left, right) => [left, right],
+    );
+
+    const result = transformArray(pipeline, input);
+    assert.equal(result, [
+        ["2", 11],
+        ["4", 13],
+        ["6", 15],
+    ]);
+});
+
+test_forkZip("buffers, with take", () => {
+    const input = [1, 3, 5, 2, 4, 6, 7];
+
+    const pipeline = forkZip(
+        (x: number) => x % 2 === 0,
+        map((x) => String(x)),
+        Pipeline.start(map((x: number) => x + 10))
+            .into(take(2))
+            .end(),
+        (left, right) => [left, right],
+    );
+
+    const result = transformArray(pipeline, input);
+    assert.equal(result, [
+        ["2", 11],
+        ["4", 13],
+    ]);
+});
+
+test_forkZip.run();
+
+const test_branch = suite("branch");
+
+test_branch("basic functionality", () => {
+    const input = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
+
+    type ModuloFour = "zero" | "one" | "two" | "three";
+    function selectBranch(i: number): ModuloFour {
+        switch (i % 4) {
+            case 0:
+                return "zero";
+            case 1:
+                return "one";
+            case 2:
+                return "two";
+            case 3:
+                return "three";
+            default:
+                throw new Error("TILT: math is broken");
+        }
+    }
+
+    const pipeline = branch(selectBranch, {
+        zero: take(0),
+        one: map((x) => x + 10),
+        two: filter((x) => x < 7),
+        three: Pipeline.start(map((x: number) => x * 10))
+            .into(take(2))
+            .end(),
+    });
+
+    const result = transformArray(pipeline, input);
+    assert.equal(result, [11, 2, 30, 15, 6, 70, 19, 23]);
+});
+
+test_branch.run();
