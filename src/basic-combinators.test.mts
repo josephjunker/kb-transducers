@@ -13,6 +13,9 @@ import {
     first,
     identity,
     partitionStrict,
+    constant,
+    unique,
+    uniqueBy,
 } from "./basic-combinators.mts";
 import { transformArray } from "./consumers.mts";
 import { Pipeline } from "./pipeline.mts";
@@ -438,3 +441,66 @@ test_identity("idempotent", () => {
 });
 
 test_identity.run();
+
+const test_constant = suite("constant");
+
+test_constant("last write wins", () => {
+    const str = constant("foo");
+    const num = constant(1);
+
+    const strs = transformArray(Pipeline.start(num).into(str).end(), [1, 2, 3]);
+    const nums = transformArray(Pipeline.start(str).into(num).end(), [1, 2, 3]);
+
+    assert.equal(strs, ["foo", "foo", "foo"]);
+    assert.equal(nums, [1, 1, 1]);
+});
+
+test_constant.run();
+
+const test_unique = suite("unique");
+
+test_unique("basic functionality", () => {
+    const input = ["a", "a", "b", "c", "b", "c", "d", "e"];
+    const expected = ["a", "b", "c", "d", "e"];
+
+    const actual = transformArray(unique(), input);
+    assert.equal(actual, expected);
+});
+
+test_unique("equivalence with Set", () => {
+    fc.property(fc.array(fc.nat(5)), (arr) => {
+        const fromSet = new Set(arr);
+        const fromTransform = transformArray(unique(), arr);
+        assert.equal(fromSet, new Set(fromTransform));
+    });
+});
+
+test_unique.run();
+
+const test_uniqueBy = suite("uniqueBy");
+
+test_uniqueBy("basic functionality", () => {
+    const input = [
+        { a: 1, b: "a" },
+        { a: 1, b: "b" },
+        { a: 2, b: "a" },
+        { a: 3, b: "a" },
+        { a: 2, b: "b" },
+    ];
+
+    const expected = [
+        { a: 1, b: "a" },
+        { a: 2, b: "a" },
+        { a: 3, b: "a" },
+    ];
+
+    assert.equal(
+        expected,
+        transformArray(
+            uniqueBy((x) => x.a),
+            input,
+        ),
+    );
+});
+
+test_uniqueBy.run();

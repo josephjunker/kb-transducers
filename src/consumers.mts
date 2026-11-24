@@ -1,4 +1,5 @@
-import { collectArray } from "./collectors.mts";
+import { collectArray, mConcat, reduce } from "./collectors.mts";
+import type { Monoid } from "./monoids.mts";
 import type { Transformation, ConsumerFactory } from "./types.mts";
 
 export function consumeArray<In, Out, Final>(
@@ -30,9 +31,17 @@ export function transformArray<In, Out>(
 
 export function reduceArray<In, Out, Final>(
     transformation: Transformation<In, Out>,
-    arr: Array<In>,
     acc: Final,
     fn: (acc: Final, x: Out) => Final,
+    arr: Array<In>,
 ): Final {
-    throw new Error("Not implemented");
+    return consumeArray(transformation, reduce(acc, fn), arr);
+}
+
+export function concatMapArray<In, Out>(
+    transformation: Transformation<In, Out>,
+    monoid: Monoid<Out>,
+    arr: Array<In>,
+): Out {
+    return consumeArray(transformation, mConcat(monoid), arr);
 }

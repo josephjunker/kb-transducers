@@ -1,7 +1,7 @@
 import { suite } from "uvu";
 import * as assert from "uvu/assert";
-import { filter, map, take } from "./basic-combinators.mts";
-import { branch, fork, forkZip } from "./concurrent-combinators.mts";
+import { filter, identity, map, take } from "./basic-combinators.mts";
+import { branch, branchZip, fork, forkZip } from "./concurrent-combinators.mts";
 import { consumeArray, transformArray } from "./consumers.mts";
 import { collectArray } from "./collectors.mts";
 import { Pipeline } from "./pipeline.mts";
@@ -145,3 +145,50 @@ test_branch("basic functionality", () => {
 });
 
 test_branch.run();
+
+const test_branchZip = suite("branchZip");
+
+test_branchZip("basic functionality", () => {
+    type ModuloFour = "zero" | "one" | "two" | "three";
+    function selectBranch(i: number): ModuloFour {
+        switch (i % 4) {
+            case 0:
+                return "zero";
+            case 1:
+                return "one";
+            case 2:
+                return "two";
+            case 3:
+                return "three";
+            default:
+                throw new Error("TILT: math is broken");
+        }
+    }
+
+    const pipeline = branchZip(
+        selectBranch,
+        {
+            zero: Pipeline.start(take<number>(2))
+                .into(map((x) => x > 5))
+                .end(),
+            one: identity(),
+            two: Pipeline.start(map((x: number) => x * 10))
+                .into(take(3))
+                .end(),
+            three: map((x) => String(x)),
+        },
+        ({ zero, one, two, three }) => [zero, one, two, three] as const,
+    );
+
+    const input = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17];
+    const result = transformArray(pipeline, input);
+
+    const expected = [
+        [false, 1, 20, "3"],
+        [true, 5, 60, "7"],
+    ];
+
+    assert.equal(result, expected);
+});
+
+test_branchZip.run();

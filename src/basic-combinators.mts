@@ -285,6 +285,70 @@ export function identity<A>(): Transformation<A, A> {
     };
 }
 
+export function constant<A, B>(value: B): Transformation<A, B> {
+    return function <Final>(
+        next: ConsumerFactory<B, Final>,
+    ): ConsumerFactory<A, Final> {
+        return () => {
+            const kNext = next();
+
+            return {
+                step: (a) => kNext.step(value),
+                collect: kNext.collect,
+            };
+        };
+    };
+}
+
+export function unique<A>(): Transformation<A, A> {
+    return function <Final>(
+        next: ConsumerFactory<A, Final>,
+    ): ConsumerFactory<A, Final> {
+        return () => {
+            const kNext = next();
+
+            const cache = new Set();
+
+            return {
+                step: (a) => {
+                    if (cache.has(a)) {
+                        return false;
+                    } else {
+                        cache.add(a);
+                        return kNext.step(a);
+                    }
+                },
+                collect: kNext.collect,
+            };
+        };
+    };
+}
+
+export function uniqueBy<A, B>(indexFn: (a: A) => B): Transformation<A, A> {
+    return function <Final>(
+        next: ConsumerFactory<A, Final>,
+    ): ConsumerFactory<A, Final> {
+        return () => {
+            const kNext = next();
+
+            const cache = new Set<B>();
+
+            return {
+                step: (a) => {
+                    const index = indexFn(a);
+
+                    if (cache.has(index)) {
+                        return false;
+                    } else {
+                        cache.add(index);
+                        return kNext.step(a);
+                    }
+                },
+                collect: kNext.collect,
+            };
+        };
+    };
+}
+
 // next up:
-// unique (primitive), uniqueBy (mapping to primitive)
 // dedupe (primitive), dedupeBy
