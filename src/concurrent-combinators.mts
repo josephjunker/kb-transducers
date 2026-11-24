@@ -233,3 +233,33 @@ export function branchZip<
     };
 }
 // Up next: tap
+
+export function tap<A>(
+    selector: (a: A) => boolean,
+    transform: Transformation<A, A>,
+): Transformation<A, A> {
+    return function <Final>(
+        next: ConsumerFactory<A, Final>,
+    ): ConsumerFactory<A, Final> {
+        return () => {
+            const kNext = next();
+
+            let isBranchDone = false;
+
+            const kBranched = transform(() => kNext)();
+
+            return {
+                step: (input) => {
+                    if (selector(input)) {
+                        if (isBranchDone) return false;
+                        isBranchDone = kBranched.step(input);
+                        return false;
+                    } else {
+                        return kNext.step(input);
+                    }
+                },
+                collect: kNext.collect,
+            };
+        };
+    };
+}

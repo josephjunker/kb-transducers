@@ -32,28 +32,32 @@ test_map("basic functionality", () => {
 });
 
 test_map("equivalence with array method", () => {
-    fc.property(fc.func(fc.nat(5)), fc.array(fc.nat(5)), (fn, arr) => {
-        const viaArray = arr.map(fn);
-        const viaTransduce = transformArray(map(fn), arr);
-        assert.equal(viaArray, viaTransduce);
-    });
+    fc.assert(
+        fc.property(fc.func(fc.nat(5)), fc.array(fc.nat(5)), (fn, arr) => {
+            const viaArray = arr.map((x) => fn(x));
+            const viaTransduce = transformArray(map(fn), arr);
+            assert.equal(viaArray, viaTransduce);
+        }),
+    );
 });
 
 test_map("composition", () => {
-    fc.property(
-        fc.func(fc.nat(5)),
-        fc.func(fc.nat(5)),
-        fc.array(fc.nat(5)),
-        (fn1, fn2, arr) => {
-            const composedFn = (x: number) => fn2(fn1(x));
-            const firstResult = transformArray(
-                Pipeline.start(map(fn1)).into(map(fn2)).end(),
-                arr,
-            );
-            const secondResult = transformArray(map(composedFn), arr);
+    fc.assert(
+        fc.property(
+            fc.func(fc.nat(5)),
+            fc.func(fc.nat(5)),
+            fc.array(fc.nat(5)),
+            (fn1, fn2, arr) => {
+                const composedFn = (x: number) => fn2(fn1(x));
+                const firstResult = transformArray(
+                    Pipeline.start(map(fn1)).into(map(fn2)).end(),
+                    arr,
+                );
+                const secondResult = transformArray(map(composedFn), arr);
 
-            assert.equal(firstResult, secondResult);
-        },
+                assert.equal(firstResult, secondResult);
+            },
+        ),
     );
 });
 
@@ -71,29 +75,33 @@ test_filter("basic functionality", () => {
 });
 
 test_filter("equivalence with array method", () => {
-    fc.property(fc.func(fc.boolean()), fc.array(fc.nat(5)), (fn, arr) => {
-        const viaArray = arr.filter(fn);
-        const viaTransduce = transformArray(filter(fn), arr);
-        assert.equal(viaArray, viaTransduce);
-    });
+    fc.assert(
+        fc.property(fc.func(fc.boolean()), fc.array(fc.nat(5)), (fn, arr) => {
+            const viaArray = arr.filter((x) => fn(x));
+            const viaTransduce = transformArray(filter(fn), arr);
+            assert.equal(viaArray, viaTransduce);
+        }),
+    );
 });
 
 test_filter("composition", () => {
-    fc.property(
-        fc.func(fc.boolean()),
-        fc.func(fc.boolean()),
-        fc.array(fc.nat(5)),
-        (fn1, fn2, arr) => {
-            const first = transformArray(
-                filter((x) => fn1(x) && fn2(x)),
-                arr,
-            );
-            const second = transformArray(
-                Pipeline.start(filter(fn1)).into(filter(fn2)).end(),
-                arr,
-            );
-            assert.equal(first, second);
-        },
+    fc.assert(
+        fc.property(
+            fc.func(fc.boolean()),
+            fc.func(fc.boolean()),
+            fc.array(fc.nat(5)),
+            (fn1, fn2, arr) => {
+                const first = transformArray(
+                    filter((x) => fn1(x) && fn2(x)),
+                    arr,
+                );
+                const second = transformArray(
+                    Pipeline.start(filter(fn1)).into(filter(fn2)).end(),
+                    arr,
+                );
+                assert.equal(first, second);
+            },
+        ),
     );
 });
 
@@ -102,40 +110,44 @@ test_filter.run();
 const test_take = suite("take");
 
 test_take("basic functionality", () => {
-    fc.property(
-        fc.nat(10),
-        fc.array(fc.nat(), { maxLength: 20 }),
-        (size, arr) => {
-            const taken = transformArray(take(size), arr);
-            if (size <= arr.length) {
-                assert.equal(taken.length, size);
-                assert.equal(taken, arr.slice(size));
-            } else {
-                assert.equal(taken.length, arr.length);
-                assert.equal(taken, arr);
-            }
-        },
+    fc.assert(
+        fc.property(
+            fc.nat(10),
+            fc.array(fc.nat(), { maxLength: 20 }),
+            (size, arr) => {
+                const taken = transformArray(take(size), arr);
+                if (size < arr.length) {
+                    assert.equal(taken.length, size);
+                    assert.equal(taken, arr.slice(0, size));
+                } else {
+                    assert.equal(taken.length, arr.length);
+                    assert.equal(taken, arr);
+                }
+            },
+        ),
     );
 });
 
 test_take("commutes with map", () => {
-    fc.property(
-        fc.nat(10),
-        fc.array(fc.nat(), { maxLength: 20 }),
-        fc.func(fc.nat()),
-        (size, arr, fn) => {
-            const takenFirst = transformArray(
-                Pipeline.start(take(size)).into(map(fn)).end(),
-                arr,
-            );
+    fc.assert(
+        fc.property(
+            fc.nat(10),
+            fc.array(fc.nat(), { maxLength: 20 }),
+            fc.func(fc.nat()),
+            (size, arr, fn) => {
+                const takenFirst = transformArray(
+                    Pipeline.start(take(size)).into(map(fn)).end(),
+                    arr,
+                );
 
-            const mappedFirst = transformArray(
-                Pipeline.start(map(fn)).into(take(size)).end(),
-                arr,
-            );
+                const mappedFirst = transformArray(
+                    Pipeline.start(map(fn)).into(take(size)).end(),
+                    arr,
+                );
 
-            assert.equal(takenFirst, mappedFirst);
-        },
+                assert.equal(takenFirst, mappedFirst);
+            },
+        ),
     );
 });
 
@@ -144,40 +156,43 @@ test_take.run();
 const test_drop = suite("drop");
 
 test_drop("basic functionality", () => {
-    fc.property(
-        fc.nat(10),
-        fc.array(fc.nat(), { maxLength: 20 }),
-        (size, arr) => {
-            const taken = transformArray(drop(size), arr);
-            if (size <= arr.length) {
-                assert.equal(taken.length, size);
-                assert.equal(taken, arr.slice(0, size));
-            } else {
-                assert.equal(taken.length, arr.length);
-                assert.equal(taken, []);
-            }
-        },
+    fc.assert(
+        fc.property(
+            fc.nat(10),
+            fc.array(fc.nat(), { maxLength: 20 }),
+            (size, arr) => {
+                const taken = transformArray(drop(size), arr);
+                if (size < arr.length) {
+                    assert.equal(taken.length, arr.length - size);
+                    assert.equal(taken, arr.slice(size, arr.length));
+                } else {
+                    assert.equal(taken, []);
+                }
+            },
+        ),
     );
 });
 
 test_drop("commutes with map", () => {
-    fc.property(
-        fc.nat(10),
-        fc.array(fc.nat(), { maxLength: 20 }),
-        fc.func(fc.nat()),
-        (size, arr, fn) => {
-            const takenFirst = transformArray(
-                Pipeline.start(drop(size)).into(map(fn)).end(),
-                arr,
-            );
+    fc.assert(
+        fc.property(
+            fc.nat(10),
+            fc.array(fc.nat(), { maxLength: 20 }),
+            fc.func(fc.nat()),
+            (size, arr, fn) => {
+                const takenFirst = transformArray(
+                    Pipeline.start(drop(size)).into(map(fn)).end(),
+                    arr,
+                );
 
-            const mappedFirst = transformArray(
-                Pipeline.start(map(fn)).into(drop(size)).end(),
-                arr,
-            );
+                const mappedFirst = transformArray(
+                    Pipeline.start(map(fn)).into(drop(size)).end(),
+                    arr,
+                );
 
-            assert.equal(takenFirst, mappedFirst);
-        },
+                assert.equal(takenFirst, mappedFirst);
+            },
+        ),
     );
 });
 
@@ -196,34 +211,38 @@ test_takeWhile("basic example", () => {
 });
 
 test_takeWhile("all or nothing", () => {
-    fc.property(fc.array(fc.nat()), (arr) => {
-        assert.equal(
-            transformArray(
-                takeWhile(() => true),
+    fc.assert(
+        fc.property(fc.array(fc.nat()), (arr) => {
+            assert.equal(
+                transformArray(
+                    takeWhile(() => true),
+                    arr,
+                ),
                 arr,
-            ),
-            arr,
-        );
-        assert.equal(
-            transformArray(
-                takeWhile(() => false),
-                arr,
-            ),
-            [],
-        );
-    });
+            );
+            assert.equal(
+                transformArray(
+                    takeWhile(() => false),
+                    arr,
+                ),
+                [],
+            );
+        }),
+    );
 });
 
 test_takeWhile("idempotent", () => {
-    fc.property(fc.array(fc.nat()), fc.func(fc.boolean()), (arr, fn) => {
-        const once = transformArray(takeWhile(fn), arr);
-        const twice = transformArray(
-            Pipeline.start(takeWhile(fn)).into(takeWhile(fn)).end(),
-            arr,
-        );
+    fc.assert(
+        fc.property(fc.array(fc.nat()), fc.func(fc.boolean()), (arr, fn) => {
+            const once = transformArray(takeWhile(fn), arr);
+            const twice = transformArray(
+                Pipeline.start(takeWhile(fn)).into(takeWhile(fn)).end(),
+                arr,
+            );
 
-        assert.equal(once, twice);
-    });
+            assert.equal(once, twice);
+        }),
+    );
 });
 
 test_takeWhile.run();
@@ -241,34 +260,38 @@ test_dropWhile("basic example", () => {
 });
 
 test_dropWhile("all or nothing", () => {
-    fc.property(fc.array(fc.nat()), (arr) => {
-        assert.equal(
-            transformArray(
-                dropWhile(() => false),
+    fc.assert(
+        fc.property(fc.array(fc.nat()), (arr) => {
+            assert.equal(
+                transformArray(
+                    dropWhile(() => false),
+                    arr,
+                ),
                 arr,
-            ),
-            arr,
-        );
-        assert.equal(
-            transformArray(
-                dropWhile(() => true),
-                arr,
-            ),
-            [],
-        );
-    });
+            );
+            assert.equal(
+                transformArray(
+                    dropWhile(() => true),
+                    arr,
+                ),
+                [],
+            );
+        }),
+    );
 });
 
 test_dropWhile("idempotent", () => {
-    fc.property(fc.array(fc.nat()), fc.func(fc.boolean()), (arr, fn) => {
-        const once = transformArray(dropWhile(fn), arr);
-        const twice = transformArray(
-            Pipeline.start(dropWhile(fn)).into(dropWhile(fn)).end(),
-            arr,
-        );
+    fc.assert(
+        fc.property(fc.array(fc.nat()), fc.func(fc.boolean()), (arr, fn) => {
+            const once = transformArray(dropWhile(fn), arr);
+            const twice = transformArray(
+                Pipeline.start(dropWhile(fn)).into(dropWhile(fn)).end(),
+                arr,
+            );
 
-        assert.equal(once, twice);
-    });
+            assert.equal(once, twice);
+        }),
+    );
 });
 
 test_dropWhile.run();
@@ -276,11 +299,13 @@ test_dropWhile.run();
 const test_concat = suite("concat");
 
 test_concat("equivalence with array operations", () => {
-    fc.property(fc.array(fc.array(fc.nat())), (input) => {
-        const viaFlat = input.flat();
-        const viaTransduce = transformArray(concat(), input);
-        assert.equal(viaFlat, viaTransduce);
-    });
+    fc.assert(
+        fc.property(fc.array(fc.array(fc.nat())), (input) => {
+            const viaFlat = input.flat();
+            const viaTransduce = transformArray(concat(), input);
+            assert.equal(viaFlat, viaTransduce);
+        }),
+    );
 });
 
 test_concat.run();
@@ -308,15 +333,21 @@ test_partitionLax("basic example", () => {
 });
 
 test_partitionLax("identity with concat", () => {
-    fc.property(fc.nat(10), fc.array(fc.nat()), (size, arr) => {
-        assert.equal(
-            arr,
-            transformArray(
-                Pipeline.start(partitionLax(size)).into(concat()).end(),
-                arr,
-            ),
-        );
-    });
+    fc.assert(
+        fc.property(
+            fc.nat(10).map((x) => x + 1),
+            fc.array(fc.nat()),
+            (size, arr) => {
+                assert.equal(
+                    arr,
+                    transformArray(
+                        Pipeline.start(partitionLax(size)).into(concat()).end(),
+                        arr,
+                    ),
+                );
+            },
+        ),
+    );
 });
 
 test_partitionLax.run();
@@ -343,13 +374,19 @@ test_partitionStrict("basic example", () => {
 });
 
 test_partitionStrict("length invariant", () => {
-    fc.property(fc.nat(10), fc.array(fc.nat()), (size, arr) => {
-        const partitions = transformArray(partitionStrict(size), arr);
+    fc.assert(
+        fc.property(
+            fc.nat(10).map((x) => x + 1),
+            fc.array(fc.nat().map((x) => x + 1)),
+            (size, arr) => {
+                const partitions = transformArray(partitionStrict(size), arr);
 
-        for (const part of partitions) {
-            assert.equal(part.length, size);
-        }
-    });
+                for (const part of partitions) {
+                    assert.equal(part.length, size);
+                }
+            },
+        ),
+    );
 });
 
 test_partitionStrict.run();
@@ -378,44 +415,50 @@ test_arrayPartitionsBy.run();
 const test_first = suite("first");
 
 test_first("basic functionality", () => {
-    fc.property(fc.array(fc.nat()), (arr) => {
-        const result = transformArray(first(), arr);
+    fc.assert(
+        fc.property(fc.array(fc.nat()), (arr) => {
+            const result = transformArray(first(), arr);
 
-        if (arr.length) {
-            assert.equal(result, [arr[0]]);
-        } else {
-            assert.equal(result, []);
-        }
-    });
+            if (arr.length) {
+                assert.equal(result, [arr[0]]);
+            } else {
+                assert.equal(result, []);
+            }
+        }),
+    );
 });
 
 test_first("commutes with map", () => {
-    fc.property(fc.array(fc.nat()), fc.func(fc.nat()), (arr, fn) => {
-        const mapFirst = transformArray(
-            Pipeline.start(map(fn)).into(first()).end(),
-            arr,
-        );
+    fc.assert(
+        fc.property(fc.array(fc.nat()), fc.func(fc.nat()), (arr, fn) => {
+            const mapFirst = transformArray(
+                Pipeline.start(map(fn)).into(first()).end(),
+                arr,
+            );
 
-        const mapSecond = transformArray(
-            Pipeline.start(first()).into(map(fn)).end(),
-            arr,
-        );
+            const mapSecond = transformArray(
+                Pipeline.start(first()).into(map(fn)).end(),
+                arr,
+            );
 
-        assert.equal(mapFirst, mapSecond);
-    });
+            assert.equal(mapFirst, mapSecond);
+        }),
+    );
 });
 
 test_first("idempotent", () => {
-    fc.property(fc.array(fc.nat()), (arr) => {
-        const once = transformArray(first(), arr);
+    fc.assert(
+        fc.property(fc.array(fc.nat()), (arr) => {
+            const once = transformArray(first(), arr);
 
-        const twice = transformArray(
-            Pipeline.start(first()).into(first()).end(),
-            arr,
-        );
+            const twice = transformArray(
+                Pipeline.start(first()).into(first()).end(),
+                arr,
+            );
 
-        assert.equal(once, twice);
-    });
+            assert.equal(once, twice);
+        }),
+    );
 });
 
 test_first.run();
@@ -423,21 +466,25 @@ test_first.run();
 const test_identity = suite("identity");
 
 test_identity("duh", () => {
-    fc.property(fc.array(fc.nat()), (arr) => {
-        assert.equal(arr, transformArray(identity(), arr));
-    });
+    fc.assert(
+        fc.property(fc.array(fc.nat()), (arr) => {
+            assert.equal(arr, transformArray(identity(), arr));
+        }),
+    );
 });
 
 test_identity("idempotent", () => {
-    fc.property(fc.array(fc.nat()), (arr) => {
-        assert.equal(
-            arr,
-            transformArray(
-                Pipeline.start(identity()).into(identity()).end(),
+    fc.assert(
+        fc.property(fc.array(fc.nat()), (arr) => {
+            assert.equal(
                 arr,
-            ),
-        );
-    });
+                transformArray(
+                    Pipeline.start(identity()).into(identity()).end(),
+                    arr,
+                ),
+            );
+        }),
+    );
 });
 
 test_identity.run();
@@ -468,11 +515,13 @@ test_unique("basic functionality", () => {
 });
 
 test_unique("equivalence with Set", () => {
-    fc.property(fc.array(fc.nat(5)), (arr) => {
-        const fromSet = new Set(arr);
-        const fromTransform = transformArray(unique(), arr);
-        assert.equal(fromSet, new Set(fromTransform));
-    });
+    fc.assert(
+        fc.property(fc.array(fc.nat(5)), (arr) => {
+            const fromSet = new Set(arr);
+            const fromTransform = transformArray(unique(), arr);
+            assert.equal(fromSet, new Set(fromTransform));
+        }),
+    );
 });
 
 test_unique.run();

@@ -1,7 +1,13 @@
 import { suite } from "uvu";
 import * as assert from "uvu/assert";
 import { filter, identity, map, take } from "./basic-combinators.mts";
-import { branch, branchZip, fork, forkZip } from "./concurrent-combinators.mts";
+import {
+    branch,
+    branchZip,
+    fork,
+    forkZip,
+    tap,
+} from "./concurrent-combinators.mts";
 import { consumeArray, transformArray } from "./consumers.mts";
 import { collectArray } from "./collectors.mts";
 import { Pipeline } from "./pipeline.mts";
@@ -192,3 +198,35 @@ test_branchZip("basic functionality", () => {
 });
 
 test_branchZip.run();
+
+const test_tap = suite("tap");
+
+test_tap("basic functionality", () => {
+    const input = [1, 2, 3, 4, 5, 6, 7, 8];
+    const result = transformArray(
+        tap(
+            (x) => x % 2 === 1,
+            map((x) => x * 2),
+        ),
+        input,
+    );
+
+    assert.equal(result, [2, 2, 6, 4, 10, 6, 14, 8]);
+});
+
+test_tap("works with take", () => {
+    const input = [1, 2, 3, 4, 5, 6, 7, 8];
+    const result = transformArray(
+        tap(
+            (x) => x % 2 === 1,
+            Pipeline.start(map((x: number) => x * 2))
+                .into(take(3))
+                .end(),
+        ),
+        input,
+    );
+
+    assert.equal(result, [2, 2, 6, 4, 10, 6, 8]);
+});
+
+test_tap.run();
