@@ -59,3 +59,17 @@ export function joinStrings(
         });
     };
 }
+
+export function sink<T>(
+    fn: (t: T) => undefined,
+): () => ConsumerFactory<T, undefined> {
+    return () => {
+        return () => ({
+            step: (input: T) => {
+                fn(input);
+                return false;
+            },
+            collect: () => undefined,
+        });
+    };
+}

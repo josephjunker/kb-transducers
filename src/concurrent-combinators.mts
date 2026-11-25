@@ -97,7 +97,7 @@ export function forkZip<In, Left, Right, Out>(
                         return isYesDone && isNoDone;
                     }
                 },
-                collect: () => kNext.collect(),
+                collect: kNext.collect,
             };
         };
     };
@@ -257,6 +257,27 @@ export function tap<A>(
                     } else {
                         return kNext.step(input);
                     }
+                },
+                collect: kNext.collect,
+            };
+        };
+    };
+}
+
+export function tee<T>(
+    selector: (t: T) => boolean,
+    observer: (t: T) => void,
+): Transformation<T, T> {
+    return function <Final>(
+        next: ConsumerFactory<T, Final>,
+    ): ConsumerFactory<T, Final> {
+        return () => {
+            const kNext = next();
+
+            return {
+                step: (t: T) => {
+                    if (selector(t)) observer(t);
+                    return kNext.step(t);
                 },
                 collect: kNext.collect,
             };

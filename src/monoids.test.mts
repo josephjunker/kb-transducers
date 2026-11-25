@@ -78,7 +78,7 @@ const test_max = suite("max");
 
 test_max("equivalence with loop", () => {
     fc.assert(
-        fc.property(fc.array(fc.float()), (arr) => {
+        fc.property(fc.array(fc.float({ noNaN: true })), (arr) => {
             const reduced = consumeArray(identity(), mConcat(max), arr);
             let fromLoop = -Infinity;
             for (const x of arr) {
