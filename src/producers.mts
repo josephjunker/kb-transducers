@@ -1,4 +1,5 @@
-import {
+import { collectArray } from "./collectors.mts";
+import type {
     Collector,
     ConsumerFactory,
     Producer,
@@ -13,6 +14,13 @@ export function produce<In, Out, Final>(
     return source(transformation(collector()));
 }
 
+export function produceArray<In, Out>(
+    source: Producer<In>,
+    transformation: Transformation<In, Out>,
+): Array<Out> {
+    return source(transformation(collectArray()));
+}
+
 export function range(start: number, endInclusive: number): Producer<number> {
     return function <Final>(next: ConsumerFactory<number, Final>): Final {
         const kNext = next();
@@ -23,7 +31,7 @@ export function range(start: number, endInclusive: number): Producer<number> {
                 if (done) break;
             }
         } else {
-            for (let i = endInclusive; i >= start; i--) {
+            for (let i = start; i >= endInclusive; i--) {
                 const done = kNext.step(i);
                 if (done) break;
             }
@@ -60,6 +68,7 @@ export function foreverFrom<A>(fn: () => A): Producer<A> {
 }
 
 export function cycle<A>(items: Array<A>): Producer<A> {
+    if (items.length === 0) throw new Error("Cannot cycle an empty array");
     return function <Final>(next: ConsumerFactory<A, Final>): Final {
         const kNext = next();
 
@@ -81,7 +90,7 @@ export function cycle<A>(items: Array<A>): Producer<A> {
 
 export function unfold<Seed, Output>(
     seed: Seed,
-    getNext: (seed: Seed) => { value: Output; newSeed: Seed },
+    getNext: (seed: Seed) => { value: Output; newSeed: Seed } | undefined,
 ): Producer<Output> {
     return function <Final>(next: ConsumerFactory<Output, Final>): Final {
         const kNext = next();
@@ -89,9 +98,10 @@ export function unfold<Seed, Output>(
         let currentSeed = seed;
 
         while (true) {
-            const { value, newSeed } = getNext(currentSeed);
-            currentSeed = newSeed;
-            const done = kNext.step(value);
+            const nextData = getNext(currentSeed);
+            if (!nextData) break;
+            currentSeed = nextData.newSeed;
+            const done = kNext.step(nextData.value);
             if (done) break;
         }
 
