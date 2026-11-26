@@ -19,6 +19,7 @@ import {
     dedupe,
     dedupeBy,
     duplicate,
+    intersperse,
 } from "./basic-combinators.mts";
 import { transformArray } from "./consumers.mts";
 import { Pipeline } from "./pipeline.mts";
@@ -660,3 +661,23 @@ test_duplicate("works", () => {
 });
 
 test_duplicate.run();
+
+const test_intersperse = suite("intersperse");
+
+test_intersperse("works", () => {
+    fc.assert(
+        fc.property(fc.nat(), fc.array(fc.nat()), (inserted, arr) => {
+            const result = transformArray(intersperse(inserted), arr);
+
+            for (let i = 0; i < result.length; i++) {
+                if (i % 2 === 1) {
+                    assert.equal(result[i], inserted);
+                } else {
+                    assert.equal(result[i], arr[Math.floor(i / 2)]);
+                }
+            }
+        }),
+    );
+});
+
+test_intersperse.run();

@@ -232,7 +232,6 @@ export function branchZip<
         };
     };
 }
-// Up next: tap
 
 export function tap<A>(
     selector: (a: A) => boolean,

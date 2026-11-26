@@ -7,6 +7,7 @@ import {
     fork,
     forkZip,
     tap,
+    tee,
 } from "./concurrent-combinators.mts";
 import { consumeArray, transformArray } from "./consumers.mts";
 import { collectArray } from "./collectors.mts";
@@ -227,6 +228,34 @@ test_tap("works with take", () => {
     );
 
     assert.equal(result, [2, 2, 6, 4, 10, 6, 8]);
+});
+
+test_tap.run();
+
+const test_tee = suite("tee");
+
+test_tee("works with take", () => {
+    const input = [1, 2, 3, 4, 5, 6, 7, 8];
+
+    const evens: Array<number> = [];
+    const evenSink = (x: number) => evens.push(x);
+
+    const smalls: Array<number> = [];
+    const smallSink = (x: number) => smalls.push(x);
+
+    const result = transformArray(
+        Pipeline.start(map((x: number) => x + 1))
+            .into(tee((x) => x % 2 === 0, evenSink))
+            .into(map((x) => x * 2))
+            .into(tee((x) => x <= 8, smallSink))
+            .into(take(5))
+            .end(),
+        input,
+    );
+
+    assert.equal(result, [4, 6, 8, 10, 12]);
+    assert.equal(evens, [2, 4, 6, 8]);
+    assert.equal(smalls, [4, 6, 8]);
 });
 
 test_tap.run();

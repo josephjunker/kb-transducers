@@ -3,7 +3,7 @@ import * as assert from "uvu/assert";
 import * as fc from "fast-check";
 import { consumeArray } from "./consumers.mts";
 import { identity } from "./basic-combinators.mts";
-import { joinStrings, reduce } from "./collectors.mts";
+import { joinStrings, reduce, sink } from "./collectors.mts";
 
 // collectArray is skipped because it's used all over the other tests
 
@@ -43,3 +43,20 @@ test_joinStrings("equivalence with String.join", () => {
 });
 
 test_joinStrings.run();
+
+const test_sink = suite("sink");
+
+test_sink("collects arguments", () => {
+    fc.assert(
+        fc.property(fc.array(fc.nat()), (arr) => {
+            const output: Array<number> = [];
+            const fn = (x: number) => void output.push(x);
+
+            consumeArray(identity(), sink(fn), arr);
+
+            assert.equal(output, arr);
+        }),
+    );
+});
+
+test_sink.run();
