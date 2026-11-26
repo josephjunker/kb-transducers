@@ -350,5 +350,116 @@ export function uniqueBy<A, B>(indexFn: (a: A) => B): Transformation<A, A> {
     };
 }
 
-// next up:
-// dedupe (primitive), dedupeBy
+export function dedupe<A>(): Transformation<A, A> {
+    return function <Final>(
+        next: ConsumerFactory<A, Final>,
+    ): ConsumerFactory<A, Final> {
+        return () => {
+            const kNext = next();
+
+            let isFirstItem = true;
+            let last: A;
+
+            return {
+                step: (a) => {
+                    if (isFirstItem) {
+                        isFirstItem = false;
+                        last = a;
+                        return kNext.step(a);
+                    }
+
+                    if (last === a) {
+                        return false;
+                    } else {
+                        last = a;
+                        return kNext.step(a);
+                    }
+                },
+                collect: kNext.collect,
+            };
+        };
+    };
+}
+
+export function dedupeBy<A, B>(indexFn: (a: A) => B): Transformation<A, A> {
+    return function <Final>(
+        next: ConsumerFactory<A, Final>,
+    ): ConsumerFactory<A, Final> {
+        return () => {
+            const kNext = next();
+
+            let isFirstItem = true;
+            let last: B;
+
+            return {
+                step: (a) => {
+                    if (isFirstItem) {
+                        isFirstItem = false;
+                        last = indexFn(a);
+                        return kNext.step(a);
+                    }
+
+                    const current = indexFn(a);
+
+                    if (last === current) {
+                        return false;
+                    } else {
+                        last = current;
+                        return kNext.step(a);
+                    }
+                },
+                collect: kNext.collect,
+            };
+        };
+    };
+}
+
+export function duplicate<A>(repeats: number): Transformation<A, A> {
+    if (repeats < 1) throw new Error("Repeats must be at least 1");
+
+    return function <Final>(
+        next: ConsumerFactory<A, Final>,
+    ): ConsumerFactory<A, Final> {
+        return () => {
+            const kNext = next();
+
+            return {
+                step: (a) => {
+                    for (let i = 0; i < repeats; i++) {
+                        const done = kNext.step(a);
+                        if (done) return true;
+                    }
+
+                    return false;
+                },
+                collect: kNext.collect,
+            };
+        };
+    };
+}
+
+export function intersperse<A>(value: A): Transformation<A, A> {
+    return function <Final>(
+        next: ConsumerFactory<A, Final>,
+    ): ConsumerFactory<A, Final> {
+        return () => {
+            const kNext = next();
+
+            let isFirst = true;
+
+            return {
+                step: (a) => {
+                    if (isFirst) {
+                        isFirst = false;
+                        return kNext.step(a);
+                    } else {
+                        let isDone = kNext.step(value);
+                        if (isDone) return true;
+                        return kNext.step(a);
+                    }
+                },
+                collect: kNext.collect,
+            };
+        };
+    };
+}

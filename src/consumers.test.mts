@@ -14,8 +14,8 @@ import * as fc from "fast-check";
 import type { Monoid } from "./monoids.mts";
 import { collectArray, reduce } from "./collectors.mts";
 
-// consumeArray and transformArray omitted because they're
-// used all over the other tests
+// consumeArray and transformArray don't have their own suite
+// because they're used all over the other tests
 
 const test_reduceArray = suite("reduceArray");
 

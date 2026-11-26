@@ -5,6 +5,8 @@ import { consumeArray } from "./consumers.mts";
 import { identity } from "./basic-combinators.mts";
 import { joinStrings, reduce } from "./collectors.mts";
 
+// collectArray is skipped because it's used all over the other tests
+
 const test_reduce = suite("reduce");
 
 test_reduce("equivalence with array reduce", () => {

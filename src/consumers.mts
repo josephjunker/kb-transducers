@@ -1,10 +1,10 @@
 import { collectArray, mConcat, reduce, sink } from "./collectors.mts";
 import type { Monoid } from "./monoids.mts";
-import type { Transformation, ConsumerFactory } from "./types.mts";
+import type { Transformation, Collector } from "./types.mts";
 
 export function consumeArray<In, Out, Final>(
     transformation: Transformation<In, Out>,
-    collector: () => ConsumerFactory<Out, Final>,
+    collector: Collector<Out, Final>,
     arr: Array<In>,
 ): Final {
     const k = transformation(collector())();
@@ -44,7 +44,7 @@ export function concatMapArray<In, Out>(
 
 export function consumeIterable<In, Out, Final>(
     transformation: Transformation<In, Out>,
-    collector: () => ConsumerFactory<Out, Final>,
+    collector: Collector<Out, Final>,
     iter: IterableIterator<In>,
 ): Final {
     const k = transformation(collector())();

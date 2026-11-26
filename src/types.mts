@@ -12,3 +12,7 @@ export type ConsumerFactory<StepInput, FinalResult> = () => Consumer<
 export type Transformation<In, Out> = <Final>(
     next: ConsumerFactory<Out, Final>,
 ) => ConsumerFactory<In, Final>;
+
+export type Producer<Out> = <Final>(next: ConsumerFactory<Out, Final>) => Final;
+
+export type Collector<In, Final> = () => ConsumerFactory<In, Final>;

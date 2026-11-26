@@ -16,6 +16,9 @@ import {
     constant,
     unique,
     uniqueBy,
+    dedupe,
+    dedupeBy,
+    duplicate,
 } from "./basic-combinators.mts";
 import { transformArray } from "./consumers.mts";
 import { Pipeline } from "./pipeline.mts";
@@ -553,3 +556,107 @@ test_uniqueBy("basic functionality", () => {
 });
 
 test_uniqueBy.run();
+
+const test_dedupe = suite("dedupe");
+
+test_dedupe("basic functionality", () => {
+    assert.equal(
+        transformArray(
+            dedupe(),
+            [1, 2, 3, 3, 4, 5, 5, 5, 6, 6, 1, 2, 3, 3, 4, 5, 6],
+        ),
+        [1, 2, 3, 4, 5, 6, 1, 2, 3, 4, 5, 6],
+    );
+});
+
+test_dedupe("always removes sequential duplicates", () => {
+    fc.assert(
+        fc.property(fc.array(fc.nat(4)), (arr) => {
+            const deduped = transformArray(dedupe(), arr);
+            for (let i = 1; i < deduped.length; i++) {
+                assert.not.equal(deduped[i - 1], deduped[i]);
+            }
+        }),
+    );
+});
+
+test_dedupe.run();
+
+const test_dedupeBy = suite("dedupeBy");
+
+test_dedupeBy("basic functionality", () => {
+    type Foo = { a: number; b: number };
+    const input: Array<Foo> = [
+        { a: 1, b: 1 },
+        { a: 1, b: 2 },
+        { a: 2, b: 2 },
+        { a: 3, b: 3 },
+        { a: 4, b: 3 },
+        { a: 4, b: 4 },
+        { a: 4, b: 4 },
+        { a: 4, b: 5 },
+    ];
+
+    const expected = [
+        { a: 1, b: 1 },
+        { a: 2, b: 2 },
+        { a: 3, b: 3 },
+        { a: 4, b: 3 },
+    ];
+
+    assert.equal(
+        transformArray(
+            dedupeBy((x) => x.a),
+            input,
+        ),
+        expected,
+    );
+});
+
+test_dedupe("always removes sequential duplicates", () => {
+    fc.assert(
+        fc.property(
+            fc.array(
+                fc.record({
+                    a: fc.nat(4),
+                    b: fc.nat(4),
+                }),
+            ),
+            (arr) => {
+                const deduped = transformArray(
+                    dedupeBy((x) => x.a),
+                    arr,
+                );
+                for (let i = 1; i < deduped.length; i++) {
+                    assert.not.equal(deduped[i - 1]!.a, deduped[i]!.a);
+                }
+            },
+        ),
+    );
+});
+
+test_dedupeBy.run();
+
+const test_duplicate = suite("duplicate");
+
+test_duplicate("works", () => {
+    fc.assert(
+        fc.property(
+            fc.nat(5).map((x) => x + 1),
+            fc.array(fc.nat()),
+            (repeats, arr) => {
+                const result = transformArray(duplicate(repeats), arr);
+
+                assert.equal(result.length, arr.length * repeats);
+
+                for (let i = 0; i < arr.length; i++) {
+                    for (let j = 0; j < repeats; j++) {
+                        assert.equal(arr[i], result[i * repeats + j]);
+                    }
+                }
+            },
+        ),
+    );
+});
+
+test_duplicate.run();
