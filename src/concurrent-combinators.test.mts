@@ -9,7 +9,7 @@ import {
     tap,
     tee,
 } from "./concurrent-combinators.mts";
-import { consumeArray, transformArray } from "./consumers.mts";
+import { transformArray } from "./consumers.mts";
 import { collectArray } from "./collectors.mts";
 import { Pipeline } from "./pipeline.mts";
 
@@ -26,8 +26,8 @@ test_fork("Pipelines should be reusable", () => {
 
     // We need to ensure that using the same pipeline in multiple
     // passes doesn't leak state between them.
-    const firstResult = consumeArray(pipeline, collectArray, input);
-    const secondResult = consumeArray(pipeline, collectArray, input);
+    const firstResult = transformArray(input, pipeline);
+    const secondResult = transformArray(input, pipeline);
 
     assert.equal(firstResult, [2, 2, 6, 4]);
     assert.equal(secondResult, [2, 2, 6, 4]);
@@ -43,7 +43,7 @@ test_fork("Early termination on one side", () => {
     );
 
     const arr = ["a", "bb", "ccc", "dddd", "eeeee", "ffffff", "ggggggg"];
-    const result = consumeArray(pipeline, collectArray, arr);
+    const result = transformArray(arr, pipeline);
     // We've dropped "ffffff" but continued on to process "ggggggg", so we know
     // that termination is not leaking between branches.
     assert.equal(result, ["a", "BB", "ccc", "DDDD", "eeeee", "ggggggg"]);
@@ -70,7 +70,7 @@ test_fork("Early termination on both sides", () => {
         "ggggggg",
         "hhhhhhhh",
     ];
-    const result = consumeArray(pipeline, collectArray, arr);
+    const result = transformArray(arr, pipeline);
     assert.equal(result, ["a", "BB", "DDDD", "FFFFFF"]);
 });
 
@@ -88,7 +88,7 @@ test_forkZip("buffers, without take", () => {
         (left, right) => [left, right],
     );
 
-    const result = transformArray(pipeline, input);
+    const result = transformArray(input, pipeline);
     assert.equal(result, [
         ["2", 11],
         ["4", 13],
@@ -108,7 +108,7 @@ test_forkZip("buffers, with take", () => {
         (left, right) => [left, right],
     );
 
-    const result = transformArray(pipeline, input);
+    const result = transformArray(input, pipeline);
     assert.equal(result, [
         ["2", 11],
         ["4", 13],
@@ -147,7 +147,7 @@ test_branch("basic functionality", () => {
             .end(),
     });
 
-    const result = transformArray(pipeline, input);
+    const result = transformArray(input, pipeline);
     assert.equal(result, [11, 2, 30, 15, 6, 70, 19, 23]);
 });
 
@@ -188,7 +188,7 @@ test_branchZip("basic functionality", () => {
     );
 
     const input = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17];
-    const result = transformArray(pipeline, input);
+    const result = transformArray(input, pipeline);
 
     const expected = [
         [false, 1, 20, "3"],
@@ -205,11 +205,11 @@ const test_tap = suite("tap");
 test_tap("basic functionality", () => {
     const input = [1, 2, 3, 4, 5, 6, 7, 8];
     const result = transformArray(
+        input,
         tap(
             (x) => x % 2 === 1,
             map((x) => x * 2),
         ),
-        input,
     );
 
     assert.equal(result, [2, 2, 6, 4, 10, 6, 14, 8]);
@@ -218,13 +218,13 @@ test_tap("basic functionality", () => {
 test_tap("works with take", () => {
     const input = [1, 2, 3, 4, 5, 6, 7, 8];
     const result = transformArray(
+        input,
         tap(
             (x) => x % 2 === 1,
             Pipeline.start(map((x: number) => x * 2))
                 .into(take(3))
                 .end(),
         ),
-        input,
     );
 
     assert.equal(result, [2, 2, 6, 4, 10, 6, 8]);
@@ -244,13 +244,13 @@ test_tee("works with take", () => {
     const smallSink = (x: number) => smalls.push(x);
 
     const result = transformArray(
+        input,
         Pipeline.start(map((x: number) => x + 1))
             .into(tee((x) => x % 2 === 0, evenSink))
             .into(map((x) => x * 2))
             .into(tee((x) => x <= 8, smallSink))
             .into(take(5))
             .end(),
-        input,
     );
 
     assert.equal(result, [4, 6, 8, 10, 12]);

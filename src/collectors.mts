@@ -16,60 +16,53 @@ export function collectArray<T>(): ConsumerFactory<T, Array<T>> {
 export function reduce<T, Result>(
     accumulator: Result,
     fn: (acc: Result, t: T) => Result,
-): () => ConsumerFactory<T, Result> {
+): ConsumerFactory<T, Result> {
     return () => {
         let result = accumulator;
 
-        return () => ({
+        return {
             step: (input: T) => {
                 result = fn(result, input);
                 return false;
             },
             collect: () => result,
-        });
+        };
     };
 }
 
-export function mConcat<T>(monoid: Monoid<T>): () => ConsumerFactory<T, T> {
+export function mConcat<T>(monoid: Monoid<T>): ConsumerFactory<T, T> {
     return () => {
         let result = monoid.empty();
-
-        return () => ({
+        return {
             step: (input: T) => {
                 result = monoid.concat(result, input);
                 return false;
             },
             collect: () => result,
-        });
+        };
     };
 }
 
-export function joinStrings(
-    joiner?: string,
-): () => ConsumerFactory<string, string> {
+export function joinStrings(joiner?: string): ConsumerFactory<string, string> {
     return () => {
         let strings: Array<String> = [];
 
-        return () => ({
+        return {
             step: (input: string) => {
                 strings.push(input);
                 return false;
             },
             collect: () => strings.join(joiner),
-        });
+        };
     };
 }
 
-export function sink<T>(
-    fn: (t: T) => undefined,
-): () => ConsumerFactory<T, undefined> {
-    return () => {
-        return () => ({
-            step: (input: T) => {
-                fn(input);
-                return false;
-            },
-            collect: () => undefined,
-        });
-    };
+export function sink<T>(fn: (t: T) => void): ConsumerFactory<T, undefined> {
+    return () => ({
+        step: (input: T) => {
+            fn(input);
+            return false;
+        },
+        collect: () => undefined,
+    });
 }

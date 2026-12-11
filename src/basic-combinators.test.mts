@@ -29,8 +29,8 @@ const test_map = suite("map");
 
 test_map("basic functionality", () => {
     const result = transformArray(
-        map((x: string) => x.length),
         ["a", "bb", "ccc", "dddd"],
+        map((x: string) => x.length),
     );
     assert.equal(result, [1, 2, 3, 4]);
 });
@@ -39,7 +39,7 @@ test_map("equivalence with array method", () => {
     fc.assert(
         fc.property(fc.func(fc.nat(5)), fc.array(fc.nat(5)), (fn, arr) => {
             const viaArray = arr.map((x) => fn(x));
-            const viaTransduce = transformArray(map(fn), arr);
+            const viaTransduce = transformArray(arr, map(fn));
             assert.equal(viaArray, viaTransduce);
         }),
     );
@@ -54,10 +54,10 @@ test_map("composition", () => {
             (fn1, fn2, arr) => {
                 const composedFn = (x: number) => fn2(fn1(x));
                 const firstResult = transformArray(
-                    Pipeline.start(map(fn1)).into(map(fn2)).end(),
                     arr,
+                    Pipeline.start(map(fn1)).into(map(fn2)).end(),
                 );
-                const secondResult = transformArray(map(composedFn), arr);
+                const secondResult = transformArray(arr, map(composedFn));
 
                 assert.equal(firstResult, secondResult);
             },
@@ -71,8 +71,8 @@ const test_filter = suite("filter");
 
 test_filter("basic functionality", () => {
     const result = transformArray(
-        filter((x: number) => x % 2 === 0),
         [1, 2, 3, 4, 5],
+        filter((x: number) => x % 2 === 0),
     );
 
     assert.equal(result, [2, 4]);
@@ -82,7 +82,7 @@ test_filter("equivalence with array method", () => {
     fc.assert(
         fc.property(fc.func(fc.boolean()), fc.array(fc.nat(5)), (fn, arr) => {
             const viaArray = arr.filter((x) => fn(x));
-            const viaTransduce = transformArray(filter(fn), arr);
+            const viaTransduce = transformArray(arr, filter(fn));
             assert.equal(viaArray, viaTransduce);
         }),
     );
@@ -96,12 +96,12 @@ test_filter("composition", () => {
             fc.array(fc.nat(5)),
             (fn1, fn2, arr) => {
                 const first = transformArray(
-                    filter((x) => fn1(x) && fn2(x)),
                     arr,
+                    filter((x) => fn1(x) && fn2(x)),
                 );
                 const second = transformArray(
-                    Pipeline.start(filter(fn1)).into(filter(fn2)).end(),
                     arr,
+                    Pipeline.start(filter(fn1)).into(filter(fn2)).end(),
                 );
                 assert.equal(first, second);
             },
@@ -119,7 +119,7 @@ test_take("basic functionality", () => {
             fc.nat(10),
             fc.array(fc.nat(), { maxLength: 20 }),
             (size, arr) => {
-                const taken = transformArray(take(size), arr);
+                const taken = transformArray(arr, take(size));
                 if (size < arr.length) {
                     assert.equal(taken.length, size);
                     assert.equal(taken, arr.slice(0, size));
@@ -140,13 +140,13 @@ test_take("commutes with map", () => {
             fc.func(fc.nat()),
             (size, arr, fn) => {
                 const takenFirst = transformArray(
-                    Pipeline.start(take(size)).into(map(fn)).end(),
                     arr,
+                    Pipeline.start(take(size)).into(map(fn)).end(),
                 );
 
                 const mappedFirst = transformArray(
-                    Pipeline.start(map(fn)).into(take(size)).end(),
                     arr,
+                    Pipeline.start(map(fn)).into(take(size)).end(),
                 );
 
                 assert.equal(takenFirst, mappedFirst);
@@ -165,7 +165,7 @@ test_drop("basic functionality", () => {
             fc.nat(10),
             fc.array(fc.nat(), { maxLength: 20 }),
             (size, arr) => {
-                const taken = transformArray(drop(size), arr);
+                const taken = transformArray(arr, drop(size));
                 if (size < arr.length) {
                     assert.equal(taken.length, arr.length - size);
                     assert.equal(taken, arr.slice(size, arr.length));
@@ -185,13 +185,13 @@ test_drop("commutes with map", () => {
             fc.func(fc.nat()),
             (size, arr, fn) => {
                 const takenFirst = transformArray(
-                    Pipeline.start(drop(size)).into(map(fn)).end(),
                     arr,
+                    Pipeline.start(drop(size)).into(map(fn)).end(),
                 );
 
                 const mappedFirst = transformArray(
-                    Pipeline.start(map(fn)).into(drop(size)).end(),
                     arr,
+                    Pipeline.start(map(fn)).into(drop(size)).end(),
                 );
 
                 assert.equal(takenFirst, mappedFirst);
@@ -207,8 +207,8 @@ const test_takeWhile = suite("takeWhile");
 test_takeWhile("basic example", () => {
     const input = [1, 2, 3, 4, 5, 6, 1, 2, 3];
     const result = transformArray(
-        takeWhile((x) => x < 5),
         input,
+        takeWhile((x) => x < 5),
     );
 
     assert.equal(result, [1, 2, 3, 4]);
@@ -219,15 +219,15 @@ test_takeWhile("all or nothing", () => {
         fc.property(fc.array(fc.nat()), (arr) => {
             assert.equal(
                 transformArray(
-                    takeWhile(() => true),
                     arr,
+                    takeWhile(() => true),
                 ),
                 arr,
             );
             assert.equal(
                 transformArray(
-                    takeWhile(() => false),
                     arr,
+                    takeWhile(() => false),
                 ),
                 [],
             );
@@ -238,10 +238,10 @@ test_takeWhile("all or nothing", () => {
 test_takeWhile("idempotent", () => {
     fc.assert(
         fc.property(fc.array(fc.nat()), fc.func(fc.boolean()), (arr, fn) => {
-            const once = transformArray(takeWhile(fn), arr);
+            const once = transformArray(arr, takeWhile(fn));
             const twice = transformArray(
-                Pipeline.start(takeWhile(fn)).into(takeWhile(fn)).end(),
                 arr,
+                Pipeline.start(takeWhile(fn)).into(takeWhile(fn)).end(),
             );
 
             assert.equal(once, twice);
@@ -256,8 +256,8 @@ const test_dropWhile = suite("dropWhile");
 test_dropWhile("basic example", () => {
     const input = [1, 2, 3, 4, 5, 6, 1, 2, 3];
     const result = transformArray(
-        dropWhile((x) => x < 5),
         input,
+        dropWhile((x) => x < 5),
     );
 
     assert.equal(result, [5, 6, 1, 2, 3]);
@@ -268,15 +268,15 @@ test_dropWhile("all or nothing", () => {
         fc.property(fc.array(fc.nat()), (arr) => {
             assert.equal(
                 transformArray(
-                    dropWhile(() => false),
                     arr,
+                    dropWhile(() => false),
                 ),
                 arr,
             );
             assert.equal(
                 transformArray(
-                    dropWhile(() => true),
                     arr,
+                    dropWhile(() => true),
                 ),
                 [],
             );
@@ -287,10 +287,10 @@ test_dropWhile("all or nothing", () => {
 test_dropWhile("idempotent", () => {
     fc.assert(
         fc.property(fc.array(fc.nat()), fc.func(fc.boolean()), (arr, fn) => {
-            const once = transformArray(dropWhile(fn), arr);
+            const once = transformArray(arr, dropWhile(fn));
             const twice = transformArray(
-                Pipeline.start(dropWhile(fn)).into(dropWhile(fn)).end(),
                 arr,
+                Pipeline.start(dropWhile(fn)).into(dropWhile(fn)).end(),
             );
 
             assert.equal(once, twice);
@@ -306,7 +306,7 @@ test_concat("equivalence with array operations", () => {
     fc.assert(
         fc.property(fc.array(fc.array(fc.nat())), (input) => {
             const viaFlat = input.flat();
-            const viaTransduce = transformArray(concat(), input);
+            const viaTransduce = transformArray(input, concat());
             assert.equal(viaFlat, viaTransduce);
         }),
     );
@@ -318,9 +318,9 @@ const test_partitionLax = suite("partitionLax");
 
 test_partitionLax("basic example", () => {
     const input = [1, 2, 3, 4, 5, 6, 7, 8];
-    const oneGroups = transformArray(partitionLax(1), input);
-    const twoGroups = transformArray(partitionLax(2), input);
-    const threeGroups = transformArray(partitionLax(3), input);
+    const oneGroups = transformArray(input, partitionLax(1));
+    const twoGroups = transformArray(input, partitionLax(2));
+    const threeGroups = transformArray(input, partitionLax(3));
 
     assert.equal(oneGroups, [[1], [2], [3], [4], [5], [6], [7], [8]]);
     assert.equal(twoGroups, [
@@ -345,8 +345,8 @@ test_partitionLax("identity with concat", () => {
                 assert.equal(
                     arr,
                     transformArray(
-                        Pipeline.start(partitionLax(size)).into(concat()).end(),
                         arr,
+                        Pipeline.start(partitionLax(size)).into(concat()).end(),
                     ),
                 );
             },
@@ -360,9 +360,9 @@ const test_partitionStrict = suite("partitionStrict");
 
 test_partitionStrict("basic example", () => {
     const input = [1, 2, 3, 4, 5, 6, 7, 8];
-    const oneGroups = transformArray(partitionStrict(1), input);
-    const twoGroups = transformArray(partitionStrict(2), input);
-    const threeGroups = transformArray(partitionStrict(3), input);
+    const oneGroups = transformArray(input, partitionStrict(1));
+    const twoGroups = transformArray(input, partitionStrict(2));
+    const threeGroups = transformArray(input, partitionStrict(3));
 
     assert.equal(oneGroups, [[1], [2], [3], [4], [5], [6], [7], [8]]);
     assert.equal(twoGroups, [
@@ -383,7 +383,7 @@ test_partitionStrict("length invariant", () => {
             fc.nat(10).map((x) => x + 1),
             fc.array(fc.nat().map((x) => x + 1)),
             (size, arr) => {
-                const partitions = transformArray(partitionStrict(size), arr);
+                const partitions = transformArray(arr, partitionStrict(size));
 
                 for (const part of partitions) {
                     assert.equal(part.length, size);
@@ -408,8 +408,8 @@ test_arrayPartitionsBy("basic example", () => {
     ];
 
     const actual = transformArray(
-        partitionBy((x) => x),
         input,
+        partitionBy((x) => x),
     );
     assert.equal(actual, expected);
 });
@@ -421,7 +421,7 @@ const test_first = suite("first");
 test_first("basic functionality", () => {
     fc.assert(
         fc.property(fc.array(fc.nat()), (arr) => {
-            const result = transformArray(first(), arr);
+            const result = transformArray(arr, first());
 
             if (arr.length) {
                 assert.equal(result, [arr[0]]);
@@ -436,13 +436,13 @@ test_first("commutes with map", () => {
     fc.assert(
         fc.property(fc.array(fc.nat()), fc.func(fc.nat()), (arr, fn) => {
             const mapFirst = transformArray(
-                Pipeline.start(map(fn)).into(first()).end(),
                 arr,
+                Pipeline.start(map(fn)).into(first()).end(),
             );
 
             const mapSecond = transformArray(
-                Pipeline.start(first()).into(map(fn)).end(),
                 arr,
+                Pipeline.start(first()).into(map(fn)).end(),
             );
 
             assert.equal(mapFirst, mapSecond);
@@ -453,11 +453,11 @@ test_first("commutes with map", () => {
 test_first("idempotent", () => {
     fc.assert(
         fc.property(fc.array(fc.nat()), (arr) => {
-            const once = transformArray(first(), arr);
+            const once = transformArray(arr, first());
 
             const twice = transformArray(
-                Pipeline.start(first()).into(first()).end(),
                 arr,
+                Pipeline.start(first()).into(first()).end(),
             );
 
             assert.equal(once, twice);
@@ -472,7 +472,7 @@ const test_identity = suite("identity");
 test_identity("duh", () => {
     fc.assert(
         fc.property(fc.array(fc.nat()), (arr) => {
-            assert.equal(arr, transformArray(identity(), arr));
+            assert.equal(arr, transformArray(arr, identity()));
         }),
     );
 });
@@ -483,8 +483,8 @@ test_identity("idempotent", () => {
             assert.equal(
                 arr,
                 transformArray(
-                    Pipeline.start(identity()).into(identity()).end(),
                     arr,
+                    Pipeline.start(identity()).into(identity()).end(),
                 ),
             );
         }),
@@ -499,8 +499,8 @@ test_constant("last write wins", () => {
     const str = constant("foo");
     const num = constant(1);
 
-    const strs = transformArray(Pipeline.start(num).into(str).end(), [1, 2, 3]);
-    const nums = transformArray(Pipeline.start(str).into(num).end(), [1, 2, 3]);
+    const strs = transformArray([1, 2, 3], Pipeline.start(num).into(str).end());
+    const nums = transformArray([1, 2, 3], Pipeline.start(str).into(num).end());
 
     assert.equal(strs, ["foo", "foo", "foo"]);
     assert.equal(nums, [1, 1, 1]);
@@ -514,7 +514,7 @@ test_unique("basic functionality", () => {
     const input = ["a", "a", "b", "c", "b", "c", "d", "e"];
     const expected = ["a", "b", "c", "d", "e"];
 
-    const actual = transformArray(unique(), input);
+    const actual = transformArray(input, unique());
     assert.equal(actual, expected);
 });
 
@@ -522,7 +522,7 @@ test_unique("equivalence with Set", () => {
     fc.assert(
         fc.property(fc.array(fc.nat(5)), (arr) => {
             const fromSet = new Set(arr);
-            const fromTransform = transformArray(unique(), arr);
+            const fromTransform = transformArray(arr, unique());
             assert.equal(fromSet, new Set(fromTransform));
         }),
     );
@@ -550,8 +550,8 @@ test_uniqueBy("basic functionality", () => {
     assert.equal(
         expected,
         transformArray(
-            uniqueBy((x) => x.a),
             input,
+            uniqueBy((x) => x.a),
         ),
     );
 });
@@ -563,8 +563,8 @@ const test_dedupe = suite("dedupe");
 test_dedupe("basic functionality", () => {
     assert.equal(
         transformArray(
-            dedupe(),
             [1, 2, 3, 3, 4, 5, 5, 5, 6, 6, 1, 2, 3, 3, 4, 5, 6],
+            dedupe(),
         ),
         [1, 2, 3, 4, 5, 6, 1, 2, 3, 4, 5, 6],
     );
@@ -573,7 +573,7 @@ test_dedupe("basic functionality", () => {
 test_dedupe("always removes sequential duplicates", () => {
     fc.assert(
         fc.property(fc.array(fc.nat(4)), (arr) => {
-            const deduped = transformArray(dedupe(), arr);
+            const deduped = transformArray(arr, dedupe());
             for (let i = 1; i < deduped.length; i++) {
                 assert.not.equal(deduped[i - 1], deduped[i]);
             }
@@ -607,8 +607,8 @@ test_dedupeBy("basic functionality", () => {
 
     assert.equal(
         transformArray(
-            dedupeBy((x) => x.a),
             input,
+            dedupeBy((x) => x.a),
         ),
         expected,
     );
@@ -625,8 +625,8 @@ test_dedupe("always removes sequential duplicates", () => {
             ),
             (arr) => {
                 const deduped = transformArray(
-                    dedupeBy((x) => x.a),
                     arr,
+                    dedupeBy((x) => x.a),
                 );
                 for (let i = 1; i < deduped.length; i++) {
                     assert.not.equal(deduped[i - 1]!.a, deduped[i]!.a);
@@ -646,7 +646,7 @@ test_duplicate("works", () => {
             fc.nat(5).map((x) => x + 1),
             fc.array(fc.nat()),
             (repeats, arr) => {
-                const result = transformArray(duplicate(repeats), arr);
+                const result = transformArray(arr, duplicate(repeats));
 
                 assert.equal(result.length, arr.length * repeats);
 
@@ -667,7 +667,7 @@ const test_intersperse = suite("intersperse");
 test_intersperse("works", () => {
     fc.assert(
         fc.property(fc.nat(), fc.array(fc.nat()), (inserted, arr) => {
-            const result = transformArray(intersperse(inserted), arr);
+            const result = transformArray(arr, intersperse(inserted));
 
             for (let i = 0; i < result.length; i++) {
                 if (i % 2 === 1) {

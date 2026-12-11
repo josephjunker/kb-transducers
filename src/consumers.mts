@@ -1,72 +1,50 @@
 import { collectArray, mConcat, reduce, sink } from "./collectors.mts";
-import type { Monoid } from "./monoids.mts";
-import type { Transformation, Collector } from "./types.mts";
+import { fromArray } from "./producers.mts";
+import type { Transformation, Producer, ConsumerFactory } from "./types.mts";
 
-export function consumeArray<In, Out, Final>(
+export function transform<In, Out, Final>(
+    source: Producer<In>,
     transformation: Transformation<In, Out>,
-    collector: Collector<Out, Final>,
-    arr: Array<In>,
+    sink: ConsumerFactory<Out, Final>,
 ): Final {
-    const k = transformation(collector())();
+    const getter = source();
+    const k = transformation(sink)();
 
-    for (let i = 0; i < arr.length; i++) {
-        const result = k.step(arr[i]!);
+    let isDone = false;
+    let setDone = () => {
+        isDone = true;
+        return undefined;
+    };
 
-        if (result) break;
+    while (true) {
+        const item = getter(setDone);
+        if (isDone) break;
+
+        isDone = k.step(item!);
+        if (isDone) break;
     }
 
     return k.collect();
 }
 
 export function transformArray<In, Out>(
-    transformation: Transformation<In, Out>,
     arr: Array<In>,
+    transformation: Transformation<In, Out>,
 ): Out[] {
-    return consumeArray<In, Out, Out[]>(transformation, collectArray, arr);
-}
-
-export function reduceArray<In, Out, Final>(
-    transformation: Transformation<In, Out>,
-    acc: Final,
-    fn: (acc: Final, x: Out) => Final,
-    arr: Array<In>,
-): Final {
-    return consumeArray(transformation, reduce(acc, fn), arr);
-}
-
-export function concatMapArray<In, Out>(
-    transformation: Transformation<In, Out>,
-    monoid: Monoid<Out>,
-    arr: Array<In>,
-): Out {
-    return consumeArray(transformation, mConcat(monoid), arr);
-}
-
-export function consumeIterable<In, Out, Final>(
-    transformation: Transformation<In, Out>,
-    collector: Collector<Out, Final>,
-    iter: IterableIterator<In>,
-): Final {
-    const k = transformation(collector())();
-
-    for (const item of iter) {
-        const result = k.step(item);
-
-        if (result) {
-            return k.collect();
-        }
-    }
-
-    return k.collect();
+    return transform<In, Out, Out[]>(
+        fromArray(arr),
+        transformation,
+        collectArray(),
+    );
 }
 
 export function* transformIterable<In, Out>(
+    iter: Iterable<In>,
     transformation: Transformation<In, Out>,
-    iter: IterableIterator<In>,
 ): IterableIterator<Out> {
     const buffer: Array<Out> = [];
 
-    const k = transformation(sink((out: Out) => void buffer.push(out))())();
+    const k = transformation(sink((out: Out) => void buffer.push(out)))();
 
     for (const item of iter) {
         const done = k.step(item);

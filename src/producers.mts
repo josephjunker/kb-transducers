@@ -1,110 +1,114 @@
 import { collectArray } from "./collectors.mts";
-import type {
-    Collector,
-    ConsumerFactory,
-    Producer,
-    Transformation,
-} from "./types.mts";
-
-export function produce<In, Out, Final>(
-    source: Producer<In>,
-    transformation: Transformation<In, Out>,
-    collector: Collector<Out, Final>,
-): Final {
-    return source(transformation(collector()));
-}
+import type { Transformation, Producer } from "./types.mts";
+import { transform } from "./consumers.mts";
 
 export function produceArray<In, Out>(
     source: Producer<In>,
     transformation: Transformation<In, Out>,
 ): Array<Out> {
-    return source(transformation(collectArray()));
+    return transform(source, transformation, collectArray());
+}
+
+export function fromArray<A>(arr: Array<A>): Producer<A> {
+    return () => {
+        let index = 0;
+
+        return (setDone) => {
+            if (index >= arr.length) return setDone();
+
+            const value = arr[index]!;
+
+            index++;
+
+            return value;
+        };
+    };
+}
+
+export function fromIterable<A>(iter: Iterable<A>): Producer<A> {
+    return () => {
+        const iterator = iter[Symbol.iterator]();
+
+        return (setDone) => {
+            const result = iterator.next();
+
+            if (!result.done) return result.value;
+            return setDone();
+        };
+    };
 }
 
 export function range(start: number, endInclusive: number): Producer<number> {
-    return function <Final>(next: ConsumerFactory<number, Final>): Final {
-        const kNext = next();
-
+    return () => {
         if (start < endInclusive) {
-            for (let i = start; i <= endInclusive; i++) {
-                const done = kNext.step(i);
-                if (done) break;
-            }
+            let i = start - 1;
+
+            return (setDone) => {
+                if (i === endInclusive) return setDone();
+                i++;
+                return i;
+            };
         } else {
-            for (let i = start; i >= endInclusive; i--) {
-                const done = kNext.step(i);
-                if (done) break;
-            }
-        }
+            let i = start + 1;
 
-        return kNext.collect();
+            return (setDone) => {
+                if (i === endInclusive) return setDone();
+                i--;
+                return i;
+            };
+        }
     };
 }
 
-export function forever<A>(a: A): Producer<A> {
-    return function <Final>(next: ConsumerFactory<A, Final>): Final {
-        const kNext = next();
-
-        while (true) {
-            const done = kNext.step(a);
-            if (done) break;
-        }
-
-        return kNext.collect();
-    };
+export function forever<T>(value: T): Producer<T> {
+    return () => (setDone) => value;
 }
 
-export function foreverFrom<A>(fn: () => A): Producer<A> {
-    return function <Final>(next: ConsumerFactory<A, Final>): Final {
-        const kNext = next();
-
-        while (true) {
-            const done = kNext.step(fn());
-            if (done) break;
-        }
-
-        return kNext.collect();
-    };
+export function foreverFrom<T>(fn: () => T): Producer<T> {
+    return () => fn;
 }
 
 export function cycle<A>(items: Array<A>): Producer<A> {
     if (items.length === 0) throw new Error("Cannot cycle an empty array");
-    return function <Final>(next: ConsumerFactory<A, Final>): Final {
-        const kNext = next();
-
-        if (items.length === 0) return kNext.collect();
-
+    return () => {
         let i = 0;
-
-        while (true) {
-            const done = kNext.step(items[i]!);
-            if (done) break;
-
+        return (setDone) => {
+            const value = items[i]!;
             i++;
-            if (i >= items.length) i = 0;
-        }
+            if (i === items.length) i = 0;
 
-        return kNext.collect();
+            return value;
+        };
     };
 }
 
 export function unfold<Seed, Output>(
-    seed: Seed,
-    getNext: (seed: Seed) => { value: Output; newSeed: Seed } | undefined,
+    init: Seed,
+    fn: <T>(
+        seed: Seed,
+        end: () => T,
+        next: (seed: Seed, output: Output) => T,
+    ) => T,
 ): Producer<Output> {
-    return function <Final>(next: ConsumerFactory<Output, Final>): Final {
-        const kNext = next();
+    return () => {
+        let seed = init;
+        let output: Output;
+        let finished = false;
 
-        let currentSeed = seed;
+        const end = () => {
+            finished = true;
+            return undefined;
+        };
 
-        while (true) {
-            const nextData = getNext(currentSeed);
-            if (!nextData) break;
-            currentSeed = nextData.newSeed;
-            const done = kNext.step(nextData.value);
-            if (done) break;
-        }
+        const next = (newSeed: Seed, newOutput: Output) => {
+            seed = newSeed;
+            output = newOutput;
+        };
 
-        return kNext.collect();
+        return (isDone) => {
+            fn(seed, end, next);
+            if (finished) return isDone();
+            return output;
+        };
     };
 }

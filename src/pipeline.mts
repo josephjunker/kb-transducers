@@ -7,6 +7,12 @@ export class Pipeline<In, Out> {
         this.transformation = transformation;
     }
 
+    public static start<In, Out>(
+        transformation: Transformation<In, Out>,
+    ): Pipeline<In, Out> {
+        return new Pipeline(transformation);
+    }
+
     public into<NewOut>(
         transformation: Transformation<Out, NewOut>,
     ): Pipeline<In, NewOut> {
@@ -17,11 +23,5 @@ export class Pipeline<In, Out> {
 
     public end(): Transformation<In, Out> {
         return this.transformation;
-    }
-
-    public static start<In, Out>(
-        transformation: Transformation<In, Out>,
-    ): Pipeline<In, Out> {
-        return new Pipeline(transformation);
     }
 }

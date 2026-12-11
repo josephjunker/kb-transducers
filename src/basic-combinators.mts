@@ -9,7 +9,7 @@ export function map<A, B>(fn: (a: A) => B): Transformation<A, B> {
 
             return {
                 step: (input: A) => k.step(fn(input)),
-                collect: () => k.collect(),
+                collect: k.collect,
             };
         };
     };
@@ -24,7 +24,7 @@ export function filter<T>(fn: (t: T) => boolean) {
 
             return {
                 step: (input: T) => (fn(input) ? k.step(input) : false),
-                collect: () => k.collect(),
+                collect: k.collect,
             };
         };
     };
@@ -49,7 +49,7 @@ export function take<A>(count: number): Transformation<A, A> {
                     }
                     return k.step(a);
                 },
-                collect: () => k.collect(),
+                collect: k.collect,
             };
         };
     };
@@ -75,7 +75,7 @@ export function drop<A>(count: number): Transformation<A, A> {
                         return false;
                     }
                 },
-                collect: () => k.collect(),
+                collect: k.collect,
             };
         };
     };
@@ -98,7 +98,7 @@ export function takeWhile<A>(
                     if (stillTaking) return k.step(a);
                     return true;
                 },
-                collect: () => k.collect(),
+                collect: k.collect,
             };
         };
     };
@@ -121,7 +121,7 @@ export function dropWhile<A>(
                     if (stillDropping) return false;
                     return k.step(a);
                 },
-                collect: () => k.collect(),
+                collect: k.collect,
             };
         };
     };
@@ -143,7 +143,7 @@ export function concat<A>(): Transformation<Array<A>, A> {
 
                     return false;
                 },
-                collect: () => k.collect(),
+                collect: k.collect,
             };
         };
     };

@@ -1,9 +1,10 @@
 import { suite } from "uvu";
 import * as assert from "uvu/assert";
 import * as fc from "fast-check";
-import { consumeArray } from "./consumers.mts";
+import { transform } from "./consumers.mts";
 import { identity } from "./basic-combinators.mts";
 import { joinStrings, reduce, sink } from "./collectors.mts";
+import { fromArray } from "./producers.mts";
 
 // collectArray is skipped because it's used all over the other tests
 
@@ -18,7 +19,7 @@ test_reduce("equivalence with array reduce", () => {
             (arr, fn, acc) => {
                 assert.equal(
                     arr.reduce((acc, x) => fn(acc, x), acc),
-                    consumeArray(identity(), reduce(acc, fn), arr),
+                    transform(fromArray(arr), identity(), reduce(acc, fn)),
                 );
             },
         ),
@@ -36,7 +37,7 @@ test_joinStrings("equivalence with String.join", () => {
         fc.property(fc.array(fc.string()), fc.string(), (arr, joiner) => {
             assert.equal(
                 arr.join(joiner),
-                consumeArray(identity(), joinStrings(joiner), arr),
+                transform(fromArray(arr), identity(), joinStrings(joiner)),
             );
         }),
     );
@@ -52,7 +53,7 @@ test_sink("collects arguments", () => {
             const output: Array<number> = [];
             const fn = (x: number) => void output.push(x);
 
-            consumeArray(identity(), sink(fn), arr);
+            transform(fromArray(arr), identity(), sink(fn));
 
             assert.equal(output, arr);
         }),
