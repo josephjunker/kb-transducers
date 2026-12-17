@@ -15,4 +15,4 @@ export type Transformation<In, Out> = <Final>(
 
 export type Collector<In, Final> = () => ConsumerFactory<In, Final>;
 
-export type Producer<A> = () => <T>(setDone: () => T) => A | T;
+export type Producer<A> = () => <T>(value: (t: A) => T, setDone: () => T) => T;

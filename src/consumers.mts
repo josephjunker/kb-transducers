@@ -1,4 +1,4 @@
-import { collectArray, mConcat, reduce, sink } from "./collectors.mts";
+import { collectArray, sink } from "./collectors.mts";
 import { fromArray } from "./producers.mts";
 import type { Transformation, Producer, ConsumerFactory } from "./types.mts";
 
@@ -11,16 +11,18 @@ export function transform<In, Out, Final>(
     const k = transformation(sink)();
 
     let isDone = false;
-    let setDone = () => {
+    let done = () => {
         isDone = true;
         return undefined;
     };
 
-    while (true) {
-        const item = getter(setDone);
-        if (isDone) break;
+    function step(value: In) {
+        isDone = k.step(value);
+        return undefined;
+    }
 
-        isDone = k.step(item!);
+    while (true) {
+        getter(step, done);
         if (isDone) break;
     }
 

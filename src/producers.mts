@@ -11,16 +11,12 @@ export function produceArray<In, Out>(
 
 export function fromArray<A>(arr: Array<A>): Producer<A> {
     return () => {
-        let index = 0;
+        let index = -1;
 
-        return (setDone) => {
-            if (index >= arr.length) return setDone();
-
-            const value = arr[index]!;
-
+        return (value, done) => {
             index++;
-
-            return value;
+            if (index >= arr.length) return done();
+            return value(arr[index]!);
         };
     };
 }
@@ -29,11 +25,11 @@ export function fromIterable<A>(iter: Iterable<A>): Producer<A> {
     return () => {
         const iterator = iter[Symbol.iterator]();
 
-        return (setDone) => {
+        return (value, done) => {
             const result = iterator.next();
 
-            if (!result.done) return result.value;
-            return setDone();
+            if (!result.done) return value(result.value);
+            return done();
         };
     };
 }
@@ -43,41 +39,41 @@ export function range(start: number, endInclusive: number): Producer<number> {
         if (start < endInclusive) {
             let i = start - 1;
 
-            return (setDone) => {
-                if (i === endInclusive) return setDone();
+            return (value, done) => {
+                if (i === endInclusive) return done();
                 i++;
-                return i;
+                return value(i);
             };
         } else {
             let i = start + 1;
 
-            return (setDone) => {
-                if (i === endInclusive) return setDone();
+            return (value, done) => {
+                if (i === endInclusive) return done();
                 i--;
-                return i;
+                return value(i);
             };
         }
     };
 }
 
-export function forever<T>(value: T): Producer<T> {
-    return () => (setDone) => value;
+export function forever<T>(item: T): Producer<T> {
+    return () => (value, done) => value(item);
 }
 
 export function foreverFrom<T>(fn: () => T): Producer<T> {
-    return () => fn;
+    return () => (value, done) => value(fn());
 }
 
 export function cycle<A>(items: Array<A>): Producer<A> {
     if (items.length === 0) throw new Error("Cannot cycle an empty array");
     return () => {
         let i = 0;
-        return (setDone) => {
-            const value = items[i]!;
+        return (value, done) => {
+            const current = items[i]!;
             i++;
             if (i === items.length) i = 0;
 
-            return value;
+            return value(current);
         };
     };
 }
@@ -105,10 +101,10 @@ export function unfold<Seed, Output>(
             output = newOutput;
         };
 
-        return (isDone) => {
+        return (value, done) => {
             fn(seed, end, next);
-            if (finished) return isDone();
-            return output;
+            if (finished) return done();
+            return value(output);
         };
     };
 }
