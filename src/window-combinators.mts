@@ -19,8 +19,9 @@ export function slidingWindowMap<A, B>(
                 step: (input: A) => {
                     window.push(input);
                     if (window.length >= windowSize) {
-                        k.step(fn(window));
+                        const done = k.step(fn(window));
                         window.shift();
+                        return done;
                     }
                     return false;
                 },

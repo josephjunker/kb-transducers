@@ -16,7 +16,6 @@ import {
     tee,
 } from "./concurrent-combinators.mts";
 import { transformArray } from "./sugar.mts";
-import { toArray } from "./collectors.mts";
 import { Pipeline } from "./pipeline.mts";
 
 const test_forkJoin = suite("fork");
