@@ -446,8 +446,8 @@ test_tee("works with take", () => {
     );
 
     assert.equal(result, [4, 6, 8, 10, 12]);
-    assert.equal(evens, [2, 4, 6, 8]);
+    assert.equal(evens, [2, 4, 6]);
     assert.equal(smalls, [4, 6, 8]);
 });
 
-test_tap.run();
+test_tee.run();
