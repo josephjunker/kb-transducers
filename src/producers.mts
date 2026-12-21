@@ -2,6 +2,9 @@ import { toArray } from "./collectors.mts";
 import type { Transformation, Producer } from "./types.mts";
 import { transform } from "./transform.mts";
 
+/**
+ * Create an array from the given producer and transformation.
+ */
 export function produceArray<In, Out>(
     source: Producer<In>,
     transformation: Transformation<In, Out>,
@@ -9,6 +12,9 @@ export function produceArray<In, Out>(
     return transform(source, transformation, toArray());
 }
 
+/**
+ * Produce values from an array, for piping into a transformation.
+ */
 export function fromArray<A>(arr: Array<A>): Producer<A> {
     return () => {
         let index = -1;
@@ -21,6 +27,9 @@ export function fromArray<A>(arr: Array<A>): Producer<A> {
     };
 }
 
+/**
+ * Produce values from an iterable, for piping into a transformation.
+ */
 export function fromIterable<A>(iter: Iterable<A>): Producer<A> {
     return () => {
         const iterator = iter[Symbol.iterator]();
@@ -34,6 +43,10 @@ export function fromIterable<A>(iter: Iterable<A>): Producer<A> {
     };
 }
 
+/**
+ * Produce numbers from the starting to ending value, counting up or down by 1
+ * each step.
+ */
 export function range(start: number, endInclusive: number): Producer<number> {
     return () => {
         if (start < endInclusive) {
@@ -56,14 +69,23 @@ export function range(start: number, endInclusive: number): Producer<number> {
     };
 }
 
+/**
+ * Produce an infinite sequence of the given value.
+ */
 export function forever<T>(item: T): Producer<T> {
     return () => (value, done) => value(item);
 }
 
+/**
+ * Produce an infinite sequence of the results of repeatedly calling the given function.
+ */
 export function foreverFrom<T>(fn: () => T): Producer<T> {
     return () => (value, done) => value(fn());
 }
 
+/**
+ * Produce an infinite sequence by repeatedly looping through an array.
+ */
 export function cycle<A>(items: Array<A>): Producer<A> {
     if (items.length === 0) throw new Error("Cannot cycle an empty array");
     return () => {
@@ -78,6 +100,11 @@ export function cycle<A>(items: Array<A>): Producer<A> {
     };
 }
 
+/**
+ * Produce an infinite sequence by unfolding a starting seed.
+ * The provided `fn` is in continuation-passing style, and must call either
+ * `end` or `next` exactly once on each invocation.
+ */
 export function unfold<Seed, Output>(
     init: Seed,
     fn: <T>(

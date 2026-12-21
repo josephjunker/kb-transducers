@@ -1,5 +1,11 @@
 import { type Consumer, type Transformation } from "./types.mts";
 
+/**
+ * A combination of a `map` and a `reduce`. An accumulator is maintained at
+ * each step and provided as an argument to the mapping function. The mapping
+ * function is in continuation-passing style and must call its `k` argument
+ * exactly once for each invocation.
+ */
 export function accumulatorMap<A, B, Acc>(
     fn: <T>(acc: Acc, input: A, k: (output: B, acc: Acc) => T) => T,
     acc: Acc,
@@ -27,6 +33,12 @@ export function accumulatorMap<A, B, Acc>(
     };
 }
 
+/**
+ * A combination of a `filter` and a `reduce`. An accumulator is maintained at
+ * each step and provided as an argument to the filtering function. The
+ * filtering function is in continuation-passing style and must call its `k`
+ * argument exactly once for each invocation.
+ */
 export function accumulatorFilter<A, Acc>(
     fn: <T>(acc: Acc, input: A, k: (keep: boolean, acc: Acc) => T) => T,
     acc: Acc,

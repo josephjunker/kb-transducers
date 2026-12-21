@@ -1,5 +1,18 @@
 import type { Transformation } from "./types.mts";
 
+/**
+ * Utility for easy composition of transformations.
+ * It is sometimes necessary to provide an explicit type to the first
+ * transformation in the pipeline.
+ *
+ * @example
+ * ```
+ * Pipeline
+ *     .start(map((x: number) => x + 1))
+ *     .into(filter(x => x % 2 === 0))
+ *     .end(),
+ * ```
+ */
 export class Pipeline<In, Out> {
     private readonly transformation: Transformation<In, Out>;
 
