@@ -5,15 +5,17 @@ import type { Consumer } from "./types.mts";
  * Collect the results of a transformation to an array.
  */
 export function toArray<T>(): Consumer<T, Array<T>> {
-    const result: Array<T> = [];
+    return () => {
+        const result: Array<T> = [];
 
-    return () => ({
-        step: (input: T) => {
-            result.push(input);
-            return false;
-        },
-        collect: () => result,
-    });
+        return {
+            step: (input: T) => {
+                result.push(input);
+                return false;
+            },
+            collect: () => result,
+        };
+    };
 }
 
 /**

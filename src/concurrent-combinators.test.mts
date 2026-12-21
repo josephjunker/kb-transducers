@@ -152,8 +152,8 @@ test_forkJoin("Works with partitionLax and take, again", () => {
 
     assert.equal(result, [
         ["a", "ccc"],
-        ["bb", "dddd", "ffffff"],
         ["eeeee"],
+        ["bb", "dddd", "ffffff"],
         ["hhhhhhhh"],
     ]);
 });

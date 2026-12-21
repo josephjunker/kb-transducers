@@ -50,7 +50,9 @@ export function take<A>(count: number): Transformation<A, A> {
                     if (taken > count) {
                         return true;
                     }
-                    return k.step(a);
+                    const nextIsDone = k.step(a);
+
+                    return nextIsDone || taken === count;
                 },
                 collect: k.collect,
             };
