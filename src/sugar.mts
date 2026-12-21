@@ -33,6 +33,8 @@ export function* transformIterable<In, Out>(
         }
     }
 
+    k.collect();
+
     while (buffer.length) {
         yield buffer.shift()!;
     }

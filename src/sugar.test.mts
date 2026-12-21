@@ -1,6 +1,6 @@
 import { suite } from "uvu";
 import * as assert from "uvu/assert";
-import { duplicate, map, take } from "./basic-combinators.mts";
+import { duplicate, map, partitionLax, take } from "./basic-combinators.mts";
 import { transformArray, transformIterable } from "./sugar.mts";
 import { Pipeline } from "./pipeline.mts";
 import * as fc from "fast-check";
@@ -38,6 +38,14 @@ test_transformIterable("equivalent to transformArray", () => {
             },
         ),
     );
+});
+
+test_transformIterable("works with partition", () => {
+    const result = [
+        ...transformIterable([1, 2, 3, 4, 5].values(), partitionLax(2)),
+    ];
+
+    assert.equal(result, [[1, 2], [3, 4], [5]]);
 });
 
 test_transformIterable.run();

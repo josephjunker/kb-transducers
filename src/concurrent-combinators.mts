@@ -23,24 +23,57 @@ export function forkJoin<In, Out>(
             let isYesDone = false;
             let isNoDone = false;
 
-            const kYes = yes(() => kNext)();
-            const kNo = no(() => kNext)();
+            const kYes = yes(() => ({
+                step: kNext.step,
+                collect: () => void undefined,
+            }))();
+
+            const kNo = no(() => ({
+                step: kNext.step,
+                collect: () => void undefined,
+            }))();
+
+            let yesCollected = false;
+            let noCollected = false;
+
+            let sawYesLast = true;
 
             return {
                 step: (input: In) => {
                     if (fn(input)) {
                         if (!isYesDone) {
+                            sawYesLast = true;
                             isYesDone = kYes.step(input);
+
+                            if (isYesDone) {
+                                yesCollected = true;
+                                kYes.collect();
+                            }
                         }
                         return isYesDone && isNoDone;
                     } else {
                         if (!isNoDone) {
+                            sawYesLast = false;
                             isNoDone = kNo.step(input);
+
+                            if (isNoDone) {
+                                noCollected = true;
+                                kNo.collect();
+                            }
                         }
                         return isYesDone && isNoDone;
                     }
                 },
-                collect: kNext.collect,
+                collect: () => {
+                    if (sawYesLast) {
+                        if (!noCollected) kNo.collect();
+                        if (!yesCollected) kYes.collect();
+                    } else {
+                        if (!yesCollected) kYes.collect();
+                        if (!noCollected) kNo.collect();
+                    }
+                    return kNext.collect();
+                },
             };
         };
     };

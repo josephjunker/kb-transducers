@@ -1,6 +1,12 @@
 import { suite } from "uvu";
 import * as assert from "uvu/assert";
-import { filter, identity, map, take } from "./basic-combinators.mts";
+import {
+    filter,
+    identity,
+    map,
+    partitionLax,
+    take,
+} from "./basic-combinators.mts";
 import {
     branchJoin,
     branchZip,
@@ -69,6 +75,88 @@ test_forkJoin("Early termination on both sides", () => {
     ];
     const result = transformArray(arr, pipeline);
     assert.equal(result, ["a", "BB", "DDDD", "FFFFFF"]);
+});
+
+test_forkJoin("Works with partitionLax", () => {
+    const pipeline = forkJoin((x: string) => x.length % 2 !== 0, {
+        truePath: partitionLax(2),
+        falsePath: partitionLax(3),
+    });
+
+    const arr = [
+        "a",
+        "bb",
+        "ccc",
+        "dddd",
+        "eeeee",
+        "ffffff",
+        "ggggggg",
+        "hhhhhhhh",
+        "iiiiiiiii",
+    ];
+    const result = transformArray(arr, pipeline);
+
+    assert.equal(result, [
+        ["a", "ccc"],
+        ["bb", "dddd", "ffffff"],
+        ["eeeee", "ggggggg"],
+        ["hhhhhhhh"],
+        ["iiiiiiiii"],
+    ]);
+});
+
+test_forkJoin("Works with partitionLax and take", () => {
+    const pipeline = forkJoin((x: string) => x.length % 2 !== 0, {
+        truePath: Pipeline.start(partitionLax(2)).into(take(2)).end(),
+        falsePath: partitionLax(3),
+    });
+
+    const arr = [
+        "a",
+        "bb",
+        "ccc",
+        "dddd",
+        "eeeee",
+        "ffffff",
+        "ggggggg",
+        "hhhhhhhh",
+        "iiiiiiiii",
+    ];
+    const result = transformArray(arr, pipeline);
+
+    assert.equal(result, [
+        ["a", "ccc"],
+        ["bb", "dddd", "ffffff"],
+        ["eeeee", "ggggggg"],
+        ["hhhhhhhh"],
+    ]);
+});
+
+test_forkJoin("Works with partitionLax and take, again", () => {
+    const pipeline = forkJoin((x: string) => x.length % 2 !== 0, {
+        truePath: Pipeline.start(take(3)).into(partitionLax(2)).end(),
+        falsePath: partitionLax(3),
+    });
+
+    const arr = [
+        "a",
+        "bb",
+        "ccc",
+        "dddd",
+        "eeeee",
+        "ffffff",
+        "ggggggg",
+        "hhhhhhhh",
+        "iiiiiiiii",
+    ];
+    const result = transformArray(arr, pipeline);
+
+    assert.equal(result, [
+        ["a", "ccc"],
+        ["bb", "dddd", "ffffff"],
+        ["eeeee"],
+        ["hhhhhhhh"],
+    ]);
 });
 
 test_forkJoin.run();
