@@ -1,5 +1,8 @@
 import type { Transformation, Consumer } from "./types.mts";
 
+/**
+ * Map each value with the given function.
+ */
 export function map<A, B>(fn: (a: A) => B): Transformation<A, B> {
     return function <Final>(next: Consumer<B, Final>): Consumer<A, Final> {
         return () => {
@@ -13,6 +16,9 @@ export function map<A, B>(fn: (a: A) => B): Transformation<A, B> {
     };
 }
 
+/**
+ * Drop values for which the provided function returns `false`.
+ */
 export function filter<T>(fn: (t: T) => boolean) {
     return function <Final>(next: Consumer<T, Final>): Consumer<T, Final> {
         return () => {
@@ -26,6 +32,9 @@ export function filter<T>(fn: (t: T) => boolean) {
     };
 }
 
+/**
+ * Keep the first N values and then drop the rest.
+ */
 export function take<A>(count: number): Transformation<A, A> {
     if (count < 0) throw new Error("count must be >= 0");
 
@@ -49,6 +58,9 @@ export function take<A>(count: number): Transformation<A, A> {
     };
 }
 
+/**
+ * Drop the first N values and then keep the rest.
+ */
 export function drop<A>(count: number): Transformation<A, A> {
     if (count < 0) throw new Error("count must be >= 0");
 
@@ -73,6 +85,10 @@ export function drop<A>(count: number): Transformation<A, A> {
     };
 }
 
+/**
+ * Take values as long as a predicate returns `true`, then drop the rest
+ * once it becomes `false`.
+ */
 export function takeWhile<A>(
     predicate: (a: A) => boolean,
 ): Transformation<A, A> {
@@ -94,6 +110,10 @@ export function takeWhile<A>(
     };
 }
 
+/**
+ * Drop values as long as a predicate returns `true`, then keep the rest
+ * once it becomes `false`.
+ */
 export function dropWhile<A>(
     predicate: (a: A) => boolean,
 ): Transformation<A, A> {
@@ -115,6 +135,9 @@ export function dropWhile<A>(
     };
 }
 
+/**
+ * Given a sequence of arrays, produce a sequence of their elements in order.
+ */
 export function concat<A>(): Transformation<Array<A>, A> {
     return function <Final>(
         next: Consumer<A, Final>,
@@ -137,6 +160,17 @@ export function concat<A>(): Transformation<Array<A>, A> {
     };
 }
 
+/**
+ * Break a sequence of values into a sequence of arrays of length N. If N does not
+ * evenly divide the number of elements in the sequence, the last array will have a
+ * length less than N.
+ *
+ * @example
+ * ```
+ * transformArray(partitionLax(2), [1, 2, 3, 4, 5])
+ * // produces [[1, 2], [3, 4], [5]]
+ * ```
+ */
 export function partitionLax<A>(size: number): Transformation<A, Array<A>> {
     if (size <= 0) throw new Error("Minimum partition size is 1");
 
@@ -171,6 +205,16 @@ export function partitionLax<A>(size: number): Transformation<A, Array<A>> {
     };
 }
 
+/**
+ * Break a sequence of values into a sequence of arrays of length N. If N does not
+ * evenly divide the number of elements in the sequence, the remainder will be dropped.
+ *
+ * @example
+ * ```
+ * transformArray(partitionStrict(2), [1, 2, 3, 4, 5])
+ * // produces [[1, 2], [3, 4]]
+ * ```
+ */
 export function partitionStrict<A>(size: number): Transformation<A, Array<A>> {
     if (size <= 0) throw new Error("Minimum partition size is 1");
 
@@ -199,6 +243,19 @@ export function partitionStrict<A>(size: number): Transformation<A, Array<A>> {
     };
 }
 
+/**
+ * Given a transformation, partition a sequence into arrays whose elements all return
+ * the same value for the transformation. The transformation's results will be compared
+ * with `===`, so `B` should be a primitive type.
+ *
+ * @example
+ * ```
+ * transformArray(partitionBy(
+ *     (x: number) => x % 2 === 0),
+ *     [1, 3, 2, 5, 7, 6, 8]);
+ * // returns [[1, 3], [2], [5, 7], [6, 8]]
+ * ```
+ */
 export function partitionBy<A, B>(
     fn: (a: A) => B,
 ): Transformation<A, Array<A>> {
@@ -245,6 +302,9 @@ export function partitionBy<A, B>(
     };
 }
 
+/**
+ * Keep the first item from the sequence and drop the rest.
+ */
 export function first<A>(): Transformation<A, A> {
     return function <Final>(next: Consumer<A, Final>): Consumer<A, Final> {
         return () => {
@@ -261,6 +321,9 @@ export function first<A>(): Transformation<A, A> {
     };
 }
 
+/**
+ * Leave the sequence unchanged.
+ */
 export function identity<A>(): Transformation<A, A> {
     return function <Final>(next: Consumer<A, Final>): Consumer<A, Final> {
         return () => {
@@ -269,6 +332,10 @@ export function identity<A>(): Transformation<A, A> {
     };
 }
 
+/**
+ * Replace the sequence with a constant value. Usually one would rather use
+ * the `forever` producer.
+ */
 export function constant<A, B>(value: B): Transformation<A, B> {
     return function <Final>(next: Consumer<B, Final>): Consumer<A, Final> {
         return () => {
@@ -282,6 +349,18 @@ export function constant<A, B>(value: B): Transformation<A, B> {
     };
 }
 
+/**
+ * Remove duplicates from a sequence. Values are returned in the order in which
+ * they are received. `===` is used for equality, so `A` should be a primitive type.
+ * Use `uniqueBy` for object types. Holds values in a buffer for the duration of the
+ * transformation.
+ *
+ * @example
+ * ```
+ * transformArray(unique(), [1, 2, 1, 3, 2, 2, 4]);
+ * // returns [1, 2, 3, 4]
+ * ```
+ */
 export function unique<A>(): Transformation<A, A> {
     return function <Final>(next: Consumer<A, Final>): Consumer<A, Final> {
         return () => {
@@ -304,6 +383,31 @@ export function unique<A>(): Transformation<A, A> {
     };
 }
 
+/**
+ * Given a mapping function, remove values from a function whose mapped values are equal
+ * to previously encountered values. Values are returned in the order in which they
+ * are received. `===` is used for equality, so `B` should be a primitive type.
+ * Holds values in a buffer for the duration of the transformation.
+ *
+ * This is mostly useful if you want to perform a uniqueness operation on object types.
+ *
+ * @example
+ * ```
+ * transformArray(uniqueBy(x => x.species), [
+ *     { species: "dog" },
+ *     { species: "cat" },
+ *     { species: "dog" },
+ *     { species: "crow" },
+ *     { species: "cat" },
+ *     { species: "cat" },
+ * ]);
+ * // returns [
+ * //    { species: "dog" },
+ * //    { species: "cat" },
+ * //    { species: "crow" },
+ * // ]
+ * ```
+ */
 export function uniqueBy<A, B>(indexFn: (a: A) => B): Transformation<A, A> {
     return function <Final>(next: Consumer<A, Final>): Consumer<A, Final> {
         return () => {
@@ -328,6 +432,11 @@ export function uniqueBy<A, B>(indexFn: (a: A) => B): Transformation<A, A> {
     };
 }
 
+/**
+ * Remove sequential duplicates from a sequence. Non-sequential duplicates are not
+ * affected. `===` is used for equality comparison so `A` should be a primitive type.
+ * Use `dedupeBy` for object types.
+ */
 export function dedupe<A>(): Transformation<A, A> {
     return function <Final>(next: Consumer<A, Final>): Consumer<A, Final> {
         return () => {
@@ -357,6 +466,11 @@ export function dedupe<A>(): Transformation<A, A> {
     };
 }
 
+/**
+ * Given a mapping function, remove sequential values whose mapped values are equal.
+ * Non-sequential duplicates are not affected. `===` is used for equality comparison,
+ * so `B` should be a primitive type.
+ */
 export function dedupeBy<A, B>(indexFn: (a: A) => B): Transformation<A, A> {
     return function <Final>(next: Consumer<A, Final>): Consumer<A, Final> {
         return () => {
@@ -388,6 +502,15 @@ export function dedupeBy<A, B>(indexFn: (a: A) => B): Transformation<A, A> {
     };
 }
 
+/**
+ * Duplicate each value of a sequence N times.
+ *
+ * @example
+ * ```
+ * transformArray(duplicate(2), [1, 2, 3]);
+ * // returns [1, 1, 2, 2, 3, 3]
+ * ```
+ */
 export function duplicate<A>(repeats: number): Transformation<A, A> {
     if (repeats < 1) throw new Error("Repeats must be at least 1");
 
@@ -410,6 +533,15 @@ export function duplicate<A>(repeats: number): Transformation<A, A> {
     };
 }
 
+/**
+ * Insert a value between each element in a sequence.
+ *
+ * @example
+ * ```
+ * transformArray(intersperse(0), [1, 2, 3, 4]);
+ * // returns [1, 0, 2, 0, 3, 0, 4]
+ * ```
+ */
 export function intersperse<A>(value: A): Transformation<A, A> {
     return function <Final>(next: Consumer<A, Final>): Consumer<A, Final> {
         return () => {

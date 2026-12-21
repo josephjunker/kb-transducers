@@ -1,7 +1,7 @@
 import { suite } from "uvu";
 import * as assert from "uvu/assert";
 import * as fc from "fast-check";
-import { transform } from "./consumers.mts";
+import { transform } from "./transform.mts";
 import { identity } from "./basic-combinators.mts";
 import { mConcat } from "./collectors.mts";
 import { allTrue, anyTrue, max, min, product, sum } from "./monoids.mts";

@@ -1,6 +1,6 @@
 import { suite } from "uvu";
 import * as assert from "uvu/assert";
-import { map, take } from "./basic-combinators.mts";
+import { duplicate, map, take } from "./basic-combinators.mts";
 import { transformArray, transformIterable } from "./consumers.mts";
 import { Pipeline } from "./pipeline.mts";
 import * as fc from "fast-check";
@@ -15,16 +15,23 @@ test_transformIterable("equivalent to transformArray", () => {
         fc.property(
             fc.func(fc.nat(5)),
             fc.array(fc.nat(5)),
-            fc.nat(5),
-            (mapFn, arr, size) => {
+            fc.nat(2).map((x) => x + 1),
+            fc.nat(10),
+            (mapFn, arr, dupes, size) => {
                 const viaTransform = transformArray(
                     arr,
-                    Pipeline.start(map(mapFn)).into(take(size)).end(),
+                    Pipeline.start(map(mapFn))
+                        .into(duplicate(dupes))
+                        .into(take(size))
+                        .end(),
                 );
 
                 const viaConsumeIterable = transformIterable(
                     arr.values(),
-                    Pipeline.start(map(mapFn)).into(take(size)).end(),
+                    Pipeline.start(map(mapFn))
+                        .into(duplicate(dupes))
+                        .into(take(size))
+                        .end(),
                 );
 
                 assert.equal(viaTransform, [...viaConsumeIterable]);

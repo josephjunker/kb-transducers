@@ -1,7 +1,10 @@
 import type { Monoid } from "./monoids.mts";
 import type { Consumer } from "./types.mts";
 
-export function collectArray<T>(): Consumer<T, Array<T>> {
+/**
+ * Collect the results of a transformation to an array.
+ */
+export function toArray<T>(): Consumer<T, Array<T>> {
     const result: Array<T> = [];
 
     return () => ({
@@ -13,6 +16,10 @@ export function collectArray<T>(): Consumer<T, Array<T>> {
     });
 }
 
+/**
+ * Perform a reduce to collapse the results of a transformation into
+ * a single value.
+ */
 export function reduce<T, Result>(
     accumulator: Result,
     fn: (acc: Result, t: T) => Result,
@@ -30,6 +37,10 @@ export function reduce<T, Result>(
     };
 }
 
+/**
+ * Combine the results of a transformation into a single value
+ * using a monoid.
+ */
 export function mConcat<T>(monoid: Monoid<T>): Consumer<T, T> {
     return () => {
         let result = monoid.empty();
@@ -43,6 +54,10 @@ export function mConcat<T>(monoid: Monoid<T>): Consumer<T, T> {
     };
 }
 
+/**
+ * Combine the results of a transformation which produces strings into
+ * a single string, using `String.join()`.
+ */
 export function joinStrings(joiner?: string): Consumer<string, string> {
     return () => {
         let strings: Array<String> = [];
@@ -57,6 +72,9 @@ export function joinStrings(joiner?: string): Consumer<string, string> {
     };
 }
 
+/**
+ * Pipe the results of a transformation out into a side-effecting function.
+ */
 export function sink<T>(fn: (t: T) => void): Consumer<T, undefined> {
     return () => ({
         step: (input: T) => {

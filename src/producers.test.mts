@@ -10,11 +10,11 @@ import {
     fromArray,
     fromIterable,
 } from "./producers.mts";
-import { collectArray } from "./collectors.mts";
+import { toArray } from "./collectors.mts";
 import { drop, identity, take } from "./basic-combinators.mts";
 import { Pipeline } from "./pipeline.mts";
 import * as fc from "fast-check";
-import { transform } from "./consumers.mts";
+import { transform } from "./transform.mts";
 
 const test_fromArray = suite("fromArray");
 
@@ -45,7 +45,7 @@ test_fromIterable.run();
 const test_range = suite("range");
 
 test_range("incrementing", () => {
-    const result = transform(range(0, 5), identity(), collectArray());
+    const result = transform(range(0, 5), identity(), toArray());
     assert.equal(result, [0, 1, 2, 3, 4, 5]);
 });
 
@@ -53,18 +53,18 @@ test_range("with transforms", () => {
     const result = transform(
         range(0, 10),
         Pipeline.start(drop(3)).into(take(3)).end(),
-        collectArray(),
+        toArray(),
     );
     assert.equal(result, [3, 4, 5]);
 });
 
 test_range("decrementing", () => {
-    const result = transform(range(5, 1), identity(), collectArray());
+    const result = transform(range(5, 1), identity(), toArray());
     assert.equal(result, [5, 4, 3, 2, 1]);
 });
 
 test_range("crossing zero", () => {
-    const result = transform(range(5, -3), identity(), collectArray());
+    const result = transform(range(5, -3), identity(), toArray());
     assert.equal(result, [5, 4, 3, 2, 1, 0, -1, -2, -3]);
 });
 

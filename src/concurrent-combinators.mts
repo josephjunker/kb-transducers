@@ -1,5 +1,11 @@
-import type { Transformation, Consumer, Consumer } from "./types.mts";
+import type { Transformation, Consumer } from "./types.mts";
 
+/**
+ * Use a predicate to split the incoming sequence into two sequences,
+ * and then apply separate transformations to each sub-sequence. Values
+ * are re-combined into a final sequence in the order in which they were
+ * received.
+ */
 export function forkJoin<In, Out>(
     fn: (t: In) => boolean,
     branches: {
@@ -40,6 +46,12 @@ export function forkJoin<In, Out>(
     };
 }
 
+/**
+ * Use a predicate to split the incoming sequence into two sequences,
+ * and then apply separate transformations to each sub-sequence. Values
+ * are re-combined into a final sequence by zipping pairs of transformed
+ * values together in the order in which they were received.
+ */
 export function forkZip<In, Left, Right, Out>(
     split: (t: In) => boolean,
     yes: Transformation<In, Left>,
@@ -104,6 +116,40 @@ export function forkZip<In, Left, Right, Out>(
     };
 }
 
+/**
+ * Use a categorization function to split the incoming sequence into multiple
+ * sequences, and then apply separate transformations to each sub-sequence.
+ * Values are re-combined into a final sequence in the order in which they were
+ * received.
+ *
+ * @example
+ * ```
+ * type ModuloFour = "zero" | "one" | "two" | "three";
+ * function selectBranch(i: number): ModuloFour {
+ *     switch (i % 4) {
+ *         case 0:
+ *             return "zero";
+ *         case 1:
+ *             return "one";
+ *         case 2:
+ *             return "two";
+ *         case 3:
+ *             return "three";
+ *         default:
+ *             throw new Error("TILT: math is broken");
+ *     }
+ * }
+ *
+ *  const pipeline = branchJoin(selectBranch, {
+ *    zero: take(0),
+ *    one: map((x) => x + 10),
+ *    two: filter((x) => x < 7),
+ *    three: Pipeline.start(map((x: number) => x * 10))
+ *        .into(take(2))
+ *        .end(),
+ * });
+ * ```
+ */
 export function branchJoin<In, Branches extends string, Out>(
     selectBranch: (input: In) => Branches,
     branches: Record<Branches, Transformation<In, Out>>,
@@ -118,7 +164,12 @@ export function branchJoin<In, Branches extends string, Out>(
             const kNext = next();
 
             const done: Record<Branches, boolean> = {} as any;
-            const k: Record<Branches, Consumer<In, Final>> = {} as any;
+            const k: Record<
+                Branches,
+                {
+                    step: (x: In) => boolean;
+                }
+            > = {} as any;
 
             for (const branchName of branchNames) {
                 done[branchName] = false;
@@ -148,6 +199,45 @@ export function branchJoin<In, Branches extends string, Out>(
     };
 }
 
+/**
+ * Use a categorization function to split the incoming sequence into multiple
+ * sequences, and then apply separate transformations to each sub-sequence.
+ * Values are re-combined into a final sequence by zipping them together.
+ *
+ * @example
+ * ```
+ * type ModuloFour = "zero" | "one" | "two" | "three";
+ * function selectBranch(i: number): ModuloFour {
+ *    switch (i % 4) {
+ *        case 0:
+ *            return "zero";
+ *        case 1:
+ *            return "one";
+ *        case 2:
+ *            return "two";
+ *        case 3:
+ *            return "three";
+ *        default:
+ *            throw new Error("TILT: math is broken");
+ *    }
+ * }
+ *
+ * const pipeline = branchZip(
+ *    selectBranch,
+ *    {
+ *        zero: Pipeline.start(take<number>(2))
+ *            .into(map((x) => x > 5))
+ *            .end(),
+ *        one: identity(),
+ *        two: Pipeline.start(map((x: number) => x * 10))
+ *            .into(take(3))
+ *            .end(),
+ *        three: map((x) => String(x)),
+ *    },
+ *    ({ zero, one, two, three }) => zero + one + two + three
+ * );
+ * ```
+ */
 export function branchZip<
     In,
     Branches extends string,
@@ -173,7 +263,12 @@ export function branchZip<
             const buffers: {
                 [K in keyof BranchMappings]: Array<BranchMappings[K]>;
             } = {} as any;
-            const consumers: Record<Branches, Consumer<In, Final>> = {} as any;
+            const consumers: Record<
+                Branches,
+                {
+                    step: (x: In) => boolean;
+                }
+            > = {} as any;
 
             for (const branchName of branchNames) {
                 done[branchName] = false;
@@ -230,6 +325,24 @@ export function branchZip<
     };
 }
 
+/**
+ * Given a predicate, apply a transformation to the sequence of values for
+ * which the predicate returns `true`, leaving values for which it returns
+ * `false` unchanged. Transformed values are re-inserted in the order in
+ * which they arrived.
+ *
+ * @example
+ *
+ * transformArray(
+ *     [1, 2, 3, 4],
+ *     tap(
+ *         (x) => x % 2 === 1,
+ *         map((x) => x * 2),
+ *     ),
+ * );
+ *
+ * // result is [2, 2, 6, 4]
+ */
 export function tap<A>(
     selector: (a: A) => boolean,
     transform: Transformation<A, A>,
@@ -258,6 +371,10 @@ export function tap<A>(
     };
 }
 
+/**
+ * Given a predicate function, pass values for which the predicate returns `true`
+ * into a side-effecting function. The sequence of values remains unchanged.
+ */
 export function tee<T>(
     selector: (t: T) => boolean,
     observer: (t: T) => void,

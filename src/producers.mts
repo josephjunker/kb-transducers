@@ -1,12 +1,12 @@
-import { collectArray } from "./collectors.mts";
+import { toArray } from "./collectors.mts";
 import type { Transformation, Producer } from "./types.mts";
-import { transform } from "./consumers.mts";
+import { transform } from "./transform.mts";
 
 export function produceArray<In, Out>(
     source: Producer<In>,
     transformation: Transformation<In, Out>,
 ): Array<Out> {
-    return transform(source, transformation, collectArray());
+    return transform(source, transformation, toArray());
 }
 
 export function fromArray<A>(arr: Array<A>): Producer<A> {
