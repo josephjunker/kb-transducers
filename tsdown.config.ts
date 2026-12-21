@@ -1,7 +1,7 @@
 import { defineConfig } from "tsdown";
 
 export default defineConfig({
-    entry: ["src/**/*.mts", "!*/**/*.test.mts", "!src/test/*"],
+    entry: ["src/**/*.mts", "!*/**/*.test.mts"],
     dts: true,
     sourcemap: true,
     clean: true,
