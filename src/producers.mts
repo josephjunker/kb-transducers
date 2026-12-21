@@ -1,6 +1,7 @@
 import { toArray } from "./collectors.mts";
 import type { Transformation, Producer } from "./types.mts";
 import { transform } from "./transform.mts";
+import { transformIterable } from "./sugar.mts";
 
 /**
  * Create an array from the given producer and transformation.

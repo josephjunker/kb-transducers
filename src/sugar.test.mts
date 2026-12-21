@@ -1,7 +1,7 @@
 import { suite } from "uvu";
 import * as assert from "uvu/assert";
 import { duplicate, map, take } from "./basic-combinators.mts";
-import { transformArray, transformIterable } from "./consumers.mts";
+import { transformArray, transformIterable } from "./sugar.mts";
 import { Pipeline } from "./pipeline.mts";
 import * as fc from "fast-check";
 

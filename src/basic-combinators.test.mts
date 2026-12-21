@@ -21,7 +21,7 @@ import {
     duplicate,
     intersperse,
 } from "./basic-combinators.mts";
-import { transformArray } from "./consumers.mts";
+import { transformArray } from "./sugar.mts";
 import { Pipeline } from "./pipeline.mts";
 import * as fc from "fast-check";
 

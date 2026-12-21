@@ -1,6 +1,6 @@
 import { suite } from "uvu";
 import * as assert from "uvu/assert";
-import { transformArray } from "./consumers.mts";
+import { transformArray } from "./sugar.mts";
 import { slidingWindowMap } from "./window-combinators.mts";
 
 const test_slidingWindowMap = suite("slidingWindowMap");

@@ -9,7 +9,7 @@ import {
     tap,
     tee,
 } from "./concurrent-combinators.mts";
-import { transformArray } from "./consumers.mts";
+import { transformArray } from "./sugar.mts";
 import { toArray } from "./collectors.mts";
 import { Pipeline } from "./pipeline.mts";
 
