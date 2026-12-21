@@ -58,7 +58,7 @@ export function mConcat<T>(monoid: Monoid<T>): Consumer<T, T> {
 
 /**
  * Combine the results of a transformation which produces strings into
- * a single string, using `String.join()`.
+ * a single string, using `Array.prototype.join()`.
  */
 export function joinStrings(joiner?: string): Consumer<string, string> {
     return () => {

@@ -2,13 +2,15 @@ import type { Transformation, Consumer } from "./types.mts";
 
 /**
  * Slide a window over the input, mapping each value based on itself and
- * the window preceding it. The window array must not be modified by the
- * mapping function.
+ * the window preceding it. The window array is reused internally and must
+ * not be modified or retained by the mapping function.
  */
 export function slidingWindowMap<A, B>(
     windowSize: number,
     fn: (window: ReadonlyArray<A>) => B,
 ): Transformation<A, B> {
+    if (windowSize < 1) throw new Error("windowSize must be at least 1");
+
     return function <Final>(next: Consumer<B, Final>): Consumer<A, Final> {
         return () => {
             const k = next();
@@ -33,7 +35,8 @@ export function slidingWindowMap<A, B>(
 
 /**
  * Slide a window over the input, mapping each value based on itself and
- * the item preceding it.
+ * the item preceding it. The window array is reused internally and must
+ * not be modified or retained by the mapping function.
  */
 export function slidingWindowMap2<A, B>(
     fn: (a1: A, a2: A) => B,
@@ -43,7 +46,8 @@ export function slidingWindowMap2<A, B>(
 
 /**
  * Slide a window over the input, mapping each value based on itself and
- * the two items preceding it.
+ * the two items preceding it. The window array is reused internally and must
+ * not be modified or retained by the mapping function.
  */
 export function slidingWindowMap3<A, B>(
     fn: (a1: A, a2: A, a3: A) => B,
@@ -53,7 +57,8 @@ export function slidingWindowMap3<A, B>(
 
 /**
  * Slide a window over the input, mapping each value based on itself and
- * the three items preceding it.
+ * the three items preceding it. The window array is reused internally and must
+ * not be modified or retained by the mapping function.
  */
 export function slidingWindowMap4<A, B>(
     fn: (a1: A, a2: A, a3: A, a4: A) => B,

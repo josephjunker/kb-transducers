@@ -333,7 +333,7 @@ export function branchJoin<In, Branches extends string, Out>(
  *            .end(),
  *        three: map((x) => String(x)),
  *    },
- *    ({ zero, one, two, three }) => zero + one + two + three
+ *    ({ zero, one, two, three }) => [zero, one, two, three] as const
  * );
  * ```
  */
@@ -463,6 +463,7 @@ export function branchZip<
  *
  * @example
  *
+ * ```
  * transformArray(
  *     [1, 2, 3, 4],
  *     tap(
@@ -472,6 +473,7 @@ export function branchZip<
  * );
  *
  * // result is [2, 2, 6, 4]
+ * ```
  */
 export function tap<A>(
     selector: (a: A) => boolean,

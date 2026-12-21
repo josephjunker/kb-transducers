@@ -169,7 +169,7 @@ export function concat<A>(): Transformation<Array<A>, A> {
  *
  * @example
  * ```
- * transformArray(partitionLax(2), [1, 2, 3, 4, 5])
+ * transformArray([1, 2, 3, 4, 5], partitionLax(2))
  * // produces [[1, 2], [3, 4], [5]]
  * ```
  */
@@ -213,7 +213,7 @@ export function partitionLax<A>(size: number): Transformation<A, Array<A>> {
  *
  * @example
  * ```
- * transformArray(partitionStrict(2), [1, 2, 3, 4, 5])
+ * transformArray([1, 2, 3, 4, 5], partitionStrict(2))
  * // produces [[1, 2], [3, 4]]
  * ```
  */
@@ -253,8 +253,8 @@ export function partitionStrict<A>(size: number): Transformation<A, Array<A>> {
  * @example
  * ```
  * transformArray(partitionBy(
- *     (x: number) => x % 2 === 0),
- *     [1, 3, 2, 5, 7, 6, 8]);
+ *     [1, 3, 2, 5, 7, 6, 8],
+ *     (x: number) => x % 2 === 0));
  * // returns [[1, 3], [2], [5, 7], [6, 8]]
  * ```
  */
@@ -359,7 +359,7 @@ export function constant<A, B>(value: B): Transformation<A, B> {
  *
  * @example
  * ```
- * transformArray(unique(), [1, 2, 1, 3, 2, 2, 4]);
+ * transformArray([1, 2, 1, 3, 2, 2, 4], unique());
  * // returns [1, 2, 3, 4]
  * ```
  */
@@ -386,7 +386,7 @@ export function unique<A>(): Transformation<A, A> {
 }
 
 /**
- * Given a mapping function, remove values from a function whose mapped values are equal
+ * Given a mapping function, remove values from a sequence whose mapped values are equal
  * to previously encountered values. Values are returned in the order in which they
  * are received. `===` is used for equality, so `B` should be a primitive type.
  * Holds values in a buffer for the duration of the transformation.
@@ -395,14 +395,15 @@ export function unique<A>(): Transformation<A, A> {
  *
  * @example
  * ```
- * transformArray(uniqueBy(x => x.species), [
+ * transformArray(
  *     { species: "dog" },
  *     { species: "cat" },
  *     { species: "dog" },
  *     { species: "crow" },
  *     { species: "cat" },
  *     { species: "cat" },
- * ]);
+ * ], uniqueBy(x => x.species));
+ *
  * // returns [
  * //    { species: "dog" },
  * //    { species: "cat" },
@@ -509,7 +510,7 @@ export function dedupeBy<A, B>(indexFn: (a: A) => B): Transformation<A, A> {
  *
  * @example
  * ```
- * transformArray(duplicate(2), [1, 2, 3]);
+ * transformArray([1, 2, 3], duplicate(2));
  * // returns [1, 1, 2, 2, 3, 3]
  * ```
  */
@@ -540,7 +541,7 @@ export function duplicate<A>(repeats: number): Transformation<A, A> {
  *
  * @example
  * ```
- * transformArray(intersperse(0), [1, 2, 3, 4]);
+ * transformArray([1, 2, 3, 4], intersperse(0));
  * // returns [1, 0, 2, 0, 3, 0, 4]
  * ```
  */

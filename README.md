@@ -17,11 +17,11 @@ A basic example:
 ```typescript
 transform(
     fromArray([1, 2, 3, 4]),
-    Pipeline
-        .start(filter(x => x % 2 === 0)),
-        .into(x => x * x)
+    Pipeline.start(filter((x) => x % 2 === 0))
+        .into(map((x) => x * x))
         .end(),
-    toArray()); // result is [4, 16]
+    toArray(),
+); // result is [4, 16]
 ```
 
 ### Runners
@@ -43,7 +43,7 @@ Basic transformations may be found in [src/basic-combinators](./src/basic-combin
 
 ### Sinks
 
-Collectors turn sequences into a final value. A full list may be found in [src/collectors].
+Collectors turn sequences into a final value. A full list may be found in [src/collectors](./src/collectors.mts).
 
 ### Concurrent transducers
 
@@ -93,7 +93,7 @@ transform(
 
 The following concurrent transducers are available:
 
-- `forkZip`: Take a binary split and interleave results as they arrive.
+- `forkJoin`: Take a binary split and interleave results as they arrive.
 - `forkZip`: Take a binary split and zip values from each branch together in pairs.
 - `branchJoin`: Split across more than two branches and interleave results as they arrive
 - `branchZip`: Split across more than two branches and zip together results.
