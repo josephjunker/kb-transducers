@@ -357,7 +357,7 @@ export function branchZip<
         return () => {
             const kNext = next();
 
-            const done: Record<Branches, boolean> = {} as any;
+            const done: Map<Branches, boolean> = new Map();
             const buffers: {
                 [K in keyof BranchMappings]: Array<BranchMappings[K]>;
             } = {} as any;
@@ -365,11 +365,14 @@ export function branchZip<
                 Branches,
                 {
                     step: (x: In) => boolean;
+                    collect: () => undefined;
                 }
             > = {} as any;
+            const recency: Map<Branches, number> = new Map();
+            const calledCollect: Record<Branches, boolean> = {} as any;
 
             for (const branchName of branchNames) {
-                done[branchName] = false;
+                done.set(branchName, false);
                 buffers[branchName] = [];
 
                 consumers[branchName] = branches[branchName](() => ({
@@ -379,15 +382,18 @@ export function branchZip<
                         if (!chunk) return false;
                         return kNext.step(combine(chunk));
                     },
-                    collect: kNext.collect,
+                    collect: () => void undefined,
                 }))();
+
+                recency.set(branchName, 0);
+                calledCollect[branchName] = false;
             }
 
             function allDone() {
                 for (let i = 0; i < branchNames.length; i++) {
                     const branchName = branchNames[i]!;
 
-                    if (!done[branchName]) return false;
+                    if (!done.get(branchName)) return false;
                 }
 
                 return true;
@@ -409,15 +415,40 @@ export function branchZip<
                 return result;
             }
 
+            let i = 0;
+
             return {
                 step: (input: In) => {
                     const selectedBranch = selectBranch(input);
-                    if (done[selectedBranch]) return allDone();
-                    done[selectedBranch] =
-                        consumers[selectedBranch].step(input);
+                    if (done.get(selectedBranch)) return allDone();
+
+                    recency.set(selectedBranch, i);
+
+                    const isDone = consumers[selectedBranch].step(input);
+                    if (isDone) {
+                        done.set(selectedBranch, isDone);
+                        consumers[selectedBranch].collect();
+                        calledCollect[selectedBranch] = true;
+                    }
+
                     return allDone();
                 },
-                collect: kNext.collect,
+                collect: () => {
+                    for (const [branchName, isDone] of Object.values(done)) {
+                        if (isDone) recency.delete(branchName);
+                    }
+
+                    const branchesByLeastRecency = [...recency].sort(
+                        ([_, left], [__, right]) => left - right,
+                    );
+
+                    for (let i = 0; i < branchesByLeastRecency.length; i++) {
+                        const branchToTrigger = branchesByLeastRecency[i]![0];
+                        consumers[branchToTrigger].collect();
+                    }
+
+                    return kNext.collect();
+                },
             };
         };
     };

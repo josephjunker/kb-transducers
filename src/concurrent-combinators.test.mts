@@ -355,6 +355,41 @@ test_branchZip("basic functionality", () => {
     assert.equal(result, expected);
 });
 
+test_branchZip("works with partitionLax", () => {
+    type ModuloThree = "zero" | "one" | "two";
+    function selectBranch(i: number): ModuloThree {
+        switch (i % 3) {
+            case 0:
+                return "zero";
+            case 1:
+                return "one";
+            case 2:
+                return "two";
+            default:
+                throw new Error("TILT: math is broken");
+        }
+    }
+
+    const pipeline = branchZip(
+        selectBranch,
+        {
+            zero: take(2),
+            one: partitionLax(2),
+            two: partitionLax(3),
+        },
+        ({ zero, one, two }) => [zero, one, two] as const,
+    );
+
+    const input = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+    const result = transformArray(input, pipeline);
+
+    const expected = [
+        [3, [1, 4], [2, 5, 8]],
+        [6, [7, 10], [11]],
+    ];
+
+    assert.equal(result, expected);
+});
 test_branchZip.run();
 
 const test_tap = suite("tap");
