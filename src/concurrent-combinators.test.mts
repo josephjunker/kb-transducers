@@ -168,8 +168,10 @@ test_forkZip("buffers, without take", () => {
 
     const pipeline = forkZip(
         (x: number) => x % 2 === 0,
-        map((x) => String(x)),
-        map((x) => x + 10),
+        {
+            truePath: map((x) => String(x)),
+            falsePath: map((x) => x + 10),
+        },
         (left, right) => [left, right],
     );
 
@@ -186,10 +188,12 @@ test_forkZip("buffers, with take", () => {
 
     const pipeline = forkZip(
         (x: number) => x % 2 === 0,
-        map((x) => String(x)),
-        Pipeline.start(map((x: number) => x + 10))
-            .into(take(2))
-            .end(),
+        {
+            truePath: map((x) => String(x)),
+            falsePath: Pipeline.start(map((x: number) => x + 10))
+                .into(take(2))
+                .end(),
+        },
         (left, right) => [left, right],
     );
 
@@ -197,6 +201,45 @@ test_forkZip("buffers, with take", () => {
     assert.equal(result, [
         ["2", 11],
         ["4", 13],
+    ]);
+});
+
+test_forkZip("works with partitionLax", () => {
+    const input = [1, 3, 2, 4, 6, 5, 7, 8, 9];
+
+    const pipeline = forkZip(
+        (x: number) => x % 2 === 0,
+        {
+            truePath: map((x) => String(x)),
+            falsePath: partitionLax(2),
+        },
+        (left, right) => [left, right],
+    );
+
+    const result = transformArray(input, pipeline);
+    assert.equal(result, [
+        ["2", [1, 3]],
+        ["4", [5, 7]],
+        ["6", [9]],
+    ]);
+});
+
+test_forkZip("works with partitionLax and take", () => {
+    const input = [1, 2, 3, 4, 5, 6];
+
+    const pipeline = forkZip(
+        (x: number) => x % 2 === 0,
+        {
+            truePath: take(2),
+            falsePath: partitionLax(2),
+        },
+        (left, right) => [left, right],
+    );
+
+    const result = transformArray(input, pipeline);
+    assert.equal(result, [
+        [2, [1, 3]],
+        [4, [5]],
     ]);
 });
 

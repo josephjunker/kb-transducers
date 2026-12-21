@@ -87,11 +87,15 @@ export function forkJoin<In, Out>(
  */
 export function forkZip<In, Left, Right, Out>(
     split: (t: In) => boolean,
-    yes: Transformation<In, Left>,
-    no: Transformation<In, Right>,
+    branches: {
+        truePath: Transformation<In, Left>;
+        falsePath: Transformation<In, Right>;
+    },
     combine: (left: Left, right: Right) => Out,
 ): Transformation<In, Out> {
     return function <Final>(next: Consumer<Out, Final>): Consumer<In, Final> {
+        const yes = branches.truePath;
+        const no = branches.falsePath;
         return () => {
             const kNext = next();
 
@@ -111,7 +115,7 @@ export function forkZip<In, Left, Right, Out>(
                         return false;
                     }
                 },
-                collect: kNext.collect,
+                collect: () => void undefined,
             }))();
 
             const kNo = no(() => ({
@@ -124,8 +128,13 @@ export function forkZip<In, Left, Right, Out>(
                         return false;
                     }
                 },
-                collect: kNext.collect,
+                collect: () => void undefined,
             }))();
+
+            let yesCollected = false;
+            let noCollected = false;
+
+            let sawYesLast = true;
 
             return {
                 step: (input: In) => {
@@ -133,17 +142,38 @@ export function forkZip<In, Left, Right, Out>(
 
                     if (split(input)) {
                         if (!isYesDone) {
+                            sawYesLast = true;
+
                             isYesDone = kYes.step(input);
+                            if (isYesDone) {
+                                kYes.collect();
+                                yesCollected = true;
+                            }
                         }
                         return isYesDone && isNoDone;
                     } else {
                         if (!isNoDone) {
+                            sawYesLast = false;
+
                             isNoDone = kNo.step(input);
+                            if (isNoDone) {
+                                kNo.collect();
+                                noCollected = true;
+                            }
                         }
                         return isYesDone && isNoDone;
                     }
                 },
-                collect: kNext.collect,
+                collect: () => {
+                    if (sawYesLast) {
+                        if (!noCollected) kNo.collect();
+                        if (!yesCollected) kYes.collect();
+                    } else {
+                        if (!yesCollected) kYes.collect();
+                        if (!noCollected) kNo.collect();
+                    }
+                    return kNext.collect();
+                },
             };
         };
     };
