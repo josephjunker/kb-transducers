@@ -1,5 +1,5 @@
 {
-    "name": "plumbable-transforms",
+    "name": "kb-transducers",
     "version": "1.0.0",
     "description": "Composable transformers for sequential data",
     "keywords": [

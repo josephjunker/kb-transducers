@@ -1,7 +1,7 @@
 import type { Monoid } from "./monoids.mts";
-import type { ConsumerFactory } from "./types.mts";
+import type { Consumer } from "./types.mts";
 
-export function collectArray<T>(): ConsumerFactory<T, Array<T>> {
+export function collectArray<T>(): Consumer<T, Array<T>> {
     const result: Array<T> = [];
 
     return () => ({
@@ -16,7 +16,7 @@ export function collectArray<T>(): ConsumerFactory<T, Array<T>> {
 export function reduce<T, Result>(
     accumulator: Result,
     fn: (acc: Result, t: T) => Result,
-): ConsumerFactory<T, Result> {
+): Consumer<T, Result> {
     return () => {
         let result = accumulator;
 
@@ -30,7 +30,7 @@ export function reduce<T, Result>(
     };
 }
 
-export function mConcat<T>(monoid: Monoid<T>): ConsumerFactory<T, T> {
+export function mConcat<T>(monoid: Monoid<T>): Consumer<T, T> {
     return () => {
         let result = monoid.empty();
         return {
@@ -43,7 +43,7 @@ export function mConcat<T>(monoid: Monoid<T>): ConsumerFactory<T, T> {
     };
 }
 
-export function joinStrings(joiner?: string): ConsumerFactory<string, string> {
+export function joinStrings(joiner?: string): Consumer<string, string> {
     return () => {
         let strings: Array<String> = [];
 
@@ -57,7 +57,7 @@ export function joinStrings(joiner?: string): ConsumerFactory<string, string> {
     };
 }
 
-export function sink<T>(fn: (t: T) => void): ConsumerFactory<T, undefined> {
+export function sink<T>(fn: (t: T) => void): Consumer<T, undefined> {
     return () => ({
         step: (input: T) => {
             fn(input);

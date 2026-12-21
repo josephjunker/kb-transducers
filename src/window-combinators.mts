@@ -1,12 +1,10 @@
-import type { Transformation, ConsumerFactory } from "./types.mts";
+import type { Transformation, Consumer } from "./types.mts";
 
 export function slidingWindowMap<A, B>(
     windowSize: number,
     fn: (window: ReadonlyArray<A>) => B,
 ): Transformation<A, B> {
-    return function <Final>(
-        next: ConsumerFactory<B, Final>,
-    ): ConsumerFactory<A, Final> {
+    return function <Final>(next: Consumer<B, Final>): Consumer<A, Final> {
         return () => {
             const k = next();
 
@@ -49,9 +47,7 @@ export function slidingWindowFilter<A>(
     windowSize: number,
     fn: (window: ReadonlyArray<A>) => boolean,
 ): Transformation<A, A> {
-    return function <Final>(
-        next: ConsumerFactory<A, Final>,
-    ): ConsumerFactory<A, Final> {
+    return function <Final>(next: Consumer<A, Final>): Consumer<A, Final> {
         return () => {
             const k = next();
 

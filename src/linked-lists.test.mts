@@ -1,4 +1,4 @@
-import type { ConsumerFactory, Transformation } from "./types.mts";
+import type { Consumer, Transformation } from "./types.mts";
 
 export type List<T> = Cons<T> | Nil;
 
@@ -36,7 +36,7 @@ function reverse<T>(list: List<T>): List<T> {
     return result;
 }
 
-export function collectList<T>(): ConsumerFactory<T, List<T>> {
+export function collectList<T>(): Consumer<T, List<T>> {
     let result: List<T> = nil();
 
     return () => ({
@@ -50,7 +50,7 @@ export function collectList<T>(): ConsumerFactory<T, List<T>> {
 
 export function consumeList<In, Out, Final>(
     transformation: Transformation<In, Out>,
-    collector: () => ConsumerFactory<Out, Final>,
+    collector: () => Consumer<Out, Final>,
     list: List<In>,
 ): Final {
     const k = transformation(collector())();

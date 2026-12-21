@@ -1,9 +1,7 @@
-import type { Transformation, ConsumerFactory } from "./types.mts";
+import type { Transformation, Consumer } from "./types.mts";
 
 export function map<A, B>(fn: (a: A) => B): Transformation<A, B> {
-    return function <Final>(
-        next: ConsumerFactory<B, Final>,
-    ): ConsumerFactory<A, Final> {
+    return function <Final>(next: Consumer<B, Final>): Consumer<A, Final> {
         return () => {
             const k = next();
 
@@ -16,9 +14,7 @@ export function map<A, B>(fn: (a: A) => B): Transformation<A, B> {
 }
 
 export function filter<T>(fn: (t: T) => boolean) {
-    return function <Final>(
-        next: ConsumerFactory<T, Final>,
-    ): ConsumerFactory<T, Final> {
+    return function <Final>(next: Consumer<T, Final>): Consumer<T, Final> {
         return () => {
             const k = next();
 
@@ -33,9 +29,7 @@ export function filter<T>(fn: (t: T) => boolean) {
 export function take<A>(count: number): Transformation<A, A> {
     if (count < 0) throw new Error("count must be >= 0");
 
-    return function <Final>(
-        next: ConsumerFactory<A, Final>,
-    ): ConsumerFactory<A, Final> {
+    return function <Final>(next: Consumer<A, Final>): Consumer<A, Final> {
         return () => {
             const k = next();
 
@@ -58,9 +52,7 @@ export function take<A>(count: number): Transformation<A, A> {
 export function drop<A>(count: number): Transformation<A, A> {
     if (count < 0) throw new Error("count must be >= 0");
 
-    return function <Final>(
-        next: ConsumerFactory<A, Final>,
-    ): ConsumerFactory<A, Final> {
+    return function <Final>(next: Consumer<A, Final>): Consumer<A, Final> {
         return () => {
             const k = next();
 
@@ -84,9 +76,7 @@ export function drop<A>(count: number): Transformation<A, A> {
 export function takeWhile<A>(
     predicate: (a: A) => boolean,
 ): Transformation<A, A> {
-    return function <Final>(
-        next: ConsumerFactory<A, Final>,
-    ): ConsumerFactory<A, Final> {
+    return function <Final>(next: Consumer<A, Final>): Consumer<A, Final> {
         return () => {
             const k = next();
 
@@ -107,9 +97,7 @@ export function takeWhile<A>(
 export function dropWhile<A>(
     predicate: (a: A) => boolean,
 ): Transformation<A, A> {
-    return function <Final>(
-        next: ConsumerFactory<A, Final>,
-    ): ConsumerFactory<A, Final> {
+    return function <Final>(next: Consumer<A, Final>): Consumer<A, Final> {
         return () => {
             const k = next();
 
@@ -129,8 +117,8 @@ export function dropWhile<A>(
 
 export function concat<A>(): Transformation<Array<A>, A> {
     return function <Final>(
-        next: ConsumerFactory<A, Final>,
-    ): ConsumerFactory<Array<A>, Final> {
+        next: Consumer<A, Final>,
+    ): Consumer<Array<A>, Final> {
         return () => {
             const k = next();
 
@@ -153,8 +141,8 @@ export function partitionLax<A>(size: number): Transformation<A, Array<A>> {
     if (size <= 0) throw new Error("Minimum partition size is 1");
 
     return function <Final>(
-        next: ConsumerFactory<Array<A>, Final>,
-    ): ConsumerFactory<A, Final> {
+        next: Consumer<Array<A>, Final>,
+    ): Consumer<A, Final> {
         return () => {
             const k = next();
 
@@ -187,8 +175,8 @@ export function partitionStrict<A>(size: number): Transformation<A, Array<A>> {
     if (size <= 0) throw new Error("Minimum partition size is 1");
 
     return function <Final>(
-        next: ConsumerFactory<Array<A>, Final>,
-    ): ConsumerFactory<A, Final> {
+        next: Consumer<Array<A>, Final>,
+    ): Consumer<A, Final> {
         return () => {
             const k = next();
 
@@ -215,8 +203,8 @@ export function partitionBy<A, B>(
     fn: (a: A) => B,
 ): Transformation<A, Array<A>> {
     return function <Final>(
-        next: ConsumerFactory<Array<A>, Final>,
-    ): ConsumerFactory<A, Final> {
+        next: Consumer<Array<A>, Final>,
+    ): Consumer<A, Final> {
         return () => {
             const k = next();
 
@@ -258,9 +246,7 @@ export function partitionBy<A, B>(
 }
 
 export function first<A>(): Transformation<A, A> {
-    return function <Final>(
-        next: ConsumerFactory<A, Final>,
-    ): ConsumerFactory<A, Final> {
+    return function <Final>(next: Consumer<A, Final>): Consumer<A, Final> {
         return () => {
             const k = next();
 
@@ -276,9 +262,7 @@ export function first<A>(): Transformation<A, A> {
 }
 
 export function identity<A>(): Transformation<A, A> {
-    return function <Final>(
-        next: ConsumerFactory<A, Final>,
-    ): ConsumerFactory<A, Final> {
+    return function <Final>(next: Consumer<A, Final>): Consumer<A, Final> {
         return () => {
             return next();
         };
@@ -286,9 +270,7 @@ export function identity<A>(): Transformation<A, A> {
 }
 
 export function constant<A, B>(value: B): Transformation<A, B> {
-    return function <Final>(
-        next: ConsumerFactory<B, Final>,
-    ): ConsumerFactory<A, Final> {
+    return function <Final>(next: Consumer<B, Final>): Consumer<A, Final> {
         return () => {
             const kNext = next();
 
@@ -301,9 +283,7 @@ export function constant<A, B>(value: B): Transformation<A, B> {
 }
 
 export function unique<A>(): Transformation<A, A> {
-    return function <Final>(
-        next: ConsumerFactory<A, Final>,
-    ): ConsumerFactory<A, Final> {
+    return function <Final>(next: Consumer<A, Final>): Consumer<A, Final> {
         return () => {
             const kNext = next();
 
@@ -325,9 +305,7 @@ export function unique<A>(): Transformation<A, A> {
 }
 
 export function uniqueBy<A, B>(indexFn: (a: A) => B): Transformation<A, A> {
-    return function <Final>(
-        next: ConsumerFactory<A, Final>,
-    ): ConsumerFactory<A, Final> {
+    return function <Final>(next: Consumer<A, Final>): Consumer<A, Final> {
         return () => {
             const kNext = next();
 
@@ -351,9 +329,7 @@ export function uniqueBy<A, B>(indexFn: (a: A) => B): Transformation<A, A> {
 }
 
 export function dedupe<A>(): Transformation<A, A> {
-    return function <Final>(
-        next: ConsumerFactory<A, Final>,
-    ): ConsumerFactory<A, Final> {
+    return function <Final>(next: Consumer<A, Final>): Consumer<A, Final> {
         return () => {
             const kNext = next();
 
@@ -382,9 +358,7 @@ export function dedupe<A>(): Transformation<A, A> {
 }
 
 export function dedupeBy<A, B>(indexFn: (a: A) => B): Transformation<A, A> {
-    return function <Final>(
-        next: ConsumerFactory<A, Final>,
-    ): ConsumerFactory<A, Final> {
+    return function <Final>(next: Consumer<A, Final>): Consumer<A, Final> {
         return () => {
             const kNext = next();
 
@@ -417,9 +391,7 @@ export function dedupeBy<A, B>(indexFn: (a: A) => B): Transformation<A, A> {
 export function duplicate<A>(repeats: number): Transformation<A, A> {
     if (repeats < 1) throw new Error("Repeats must be at least 1");
 
-    return function <Final>(
-        next: ConsumerFactory<A, Final>,
-    ): ConsumerFactory<A, Final> {
+    return function <Final>(next: Consumer<A, Final>): Consumer<A, Final> {
         return () => {
             const kNext = next();
 
@@ -439,9 +411,7 @@ export function duplicate<A>(repeats: number): Transformation<A, A> {
 }
 
 export function intersperse<A>(value: A): Transformation<A, A> {
-    return function <Final>(
-        next: ConsumerFactory<A, Final>,
-    ): ConsumerFactory<A, Final> {
+    return function <Final>(next: Consumer<A, Final>): Consumer<A, Final> {
         return () => {
             const kNext = next();
 

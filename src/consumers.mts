@@ -1,28 +1,32 @@
 import { collectArray, sink } from "./collectors.mts";
 import { fromArray } from "./producers.mts";
-import type { Transformation, Producer, ConsumerFactory } from "./types.mts";
+import type { Transformation, Producer, Consumer } from "./types.mts";
 
 export function transform<In, Out, Final>(
     source: Producer<In>,
     transformation: Transformation<In, Out>,
-    sink: ConsumerFactory<Out, Final>,
+    sink: Consumer<Out, Final>,
 ): Final {
     const getter = source();
     const k = transformation(sink)();
 
     let isDone = false;
+    let produced: In;
+
     let done = () => {
         isDone = true;
         return undefined;
     };
 
     function step(value: In) {
-        isDone = k.step(value);
+        produced = value;
         return undefined;
     }
 
     while (true) {
         getter(step, done);
+        if (isDone) break;
+        isDone = k.step(produced!);
         if (isDone) break;
     }
 

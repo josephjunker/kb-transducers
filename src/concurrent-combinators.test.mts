@@ -2,9 +2,9 @@ import { suite } from "uvu";
 import * as assert from "uvu/assert";
 import { filter, identity, map, take } from "./basic-combinators.mts";
 import {
-    branch,
+    branchJoin,
     branchZip,
-    fork,
+    forkJoin,
     forkZip,
     tap,
     tee,
@@ -13,16 +13,15 @@ import { transformArray } from "./consumers.mts";
 import { collectArray } from "./collectors.mts";
 import { Pipeline } from "./pipeline.mts";
 
-const test_fork = suite("fork");
+const test_forkJoin = suite("fork");
 
-test_fork("Pipelines should be reusable", () => {
+test_forkJoin("Pipelines should be reusable", () => {
     const input = ["a", "bb", "ccc", "dddd"];
 
-    const pipeline = fork(
-        (x: string) => x.length % 2 === 0,
-        map((x: string) => x.length),
-        map((x: string) => x.length * 2),
-    );
+    const pipeline = forkJoin((x: string) => x.length % 2 === 0, {
+        truePath: map((x: string) => x.length),
+        falsePath: map((x: string) => x.length * 2),
+    });
 
     // We need to ensure that using the same pipeline in multiple
     // passes doesn't leak state between them.
@@ -33,14 +32,13 @@ test_fork("Pipelines should be reusable", () => {
     assert.equal(secondResult, [2, 2, 6, 4]);
 });
 
-test_fork("Early termination on one side", () => {
-    const pipeline = fork(
-        (x: string) => x.length % 2 === 0,
-        Pipeline.start(take<string>(2))
+test_forkJoin("Early termination on one side", () => {
+    const pipeline = forkJoin((x: string) => x.length % 2 === 0, {
+        truePath: Pipeline.start(take<string>(2))
             .into(map((x) => x.toLocaleUpperCase()))
             .end(),
-        map((x: string) => x.toLocaleLowerCase()),
-    );
+        falsePath: map((x: string) => x.toLocaleLowerCase()),
+    });
 
     const arr = ["a", "bb", "ccc", "dddd", "eeeee", "ffffff", "ggggggg"];
     const result = transformArray(arr, pipeline);
@@ -49,16 +47,15 @@ test_fork("Early termination on one side", () => {
     assert.equal(result, ["a", "BB", "ccc", "DDDD", "eeeee", "ggggggg"]);
 });
 
-test_fork("Early termination on both sides", () => {
-    const pipeline = fork(
-        (x: string) => x.length % 2 === 0,
-        Pipeline.start(take<string>(3))
+test_forkJoin("Early termination on both sides", () => {
+    const pipeline = forkJoin((x: string) => x.length % 2 === 0, {
+        truePath: Pipeline.start(take<string>(3))
             .into(map((x) => x.toLocaleUpperCase()))
             .end(),
-        Pipeline.start(take<string>(1))
+        falsePath: Pipeline.start(take<string>(1))
             .into(map((x) => x.toLocaleLowerCase()))
             .end(),
-    );
+    });
 
     const arr = [
         "a",
@@ -74,7 +71,7 @@ test_fork("Early termination on both sides", () => {
     assert.equal(result, ["a", "BB", "DDDD", "FFFFFF"]);
 });
 
-test_fork.run();
+test_forkJoin.run();
 
 const test_forkZip = suite("forkZip");
 
@@ -117,9 +114,9 @@ test_forkZip("buffers, with take", () => {
 
 test_forkZip.run();
 
-const test_branch = suite("branch");
+const test_branchJoin = suite("branch");
 
-test_branch("basic functionality", () => {
+test_branchJoin("basic functionality", () => {
     const input = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
 
     type ModuloFour = "zero" | "one" | "two" | "three";
@@ -138,7 +135,7 @@ test_branch("basic functionality", () => {
         }
     }
 
-    const pipeline = branch(selectBranch, {
+    const pipeline = branchJoin(selectBranch, {
         zero: take(0),
         one: map((x) => x + 10),
         two: filter((x) => x < 7),
@@ -151,7 +148,7 @@ test_branch("basic functionality", () => {
     assert.equal(result, [11, 2, 30, 15, 6, 70, 19, 23]);
 });
 
-test_branch.run();
+test_branchJoin.run();
 
 const test_branchZip = suite("branchZip");
 

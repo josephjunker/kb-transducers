@@ -1,13 +1,16 @@
-import type { Transformation, ConsumerFactory, Consumer } from "./types.mts";
+import type { Transformation, Consumer, Consumer } from "./types.mts";
 
-export function fork<In, Out>(
+export function forkJoin<In, Out>(
     fn: (t: In) => boolean,
-    yes: Transformation<In, Out>,
-    no: Transformation<In, Out>,
+    branches: {
+        truePath: Transformation<In, Out>;
+        falsePath: Transformation<In, Out>;
+    },
 ): Transformation<In, Out> {
-    return function <Final>(
-        next: ConsumerFactory<Out, Final>,
-    ): ConsumerFactory<In, Final> {
+    const yes = branches.truePath;
+    const no = branches.falsePath;
+
+    return function <Final>(next: Consumer<Out, Final>): Consumer<In, Final> {
         return () => {
             const kNext = next();
 
@@ -43,9 +46,7 @@ export function forkZip<In, Left, Right, Out>(
     no: Transformation<In, Right>,
     combine: (left: Left, right: Right) => Out,
 ): Transformation<In, Out> {
-    return function <Final>(
-        next: ConsumerFactory<Out, Final>,
-    ): ConsumerFactory<In, Final> {
+    return function <Final>(next: Consumer<Out, Final>): Consumer<In, Final> {
         return () => {
             const kNext = next();
 
@@ -103,7 +104,7 @@ export function forkZip<In, Left, Right, Out>(
     };
 }
 
-export function branch<In, Branches extends string, Out>(
+export function branchJoin<In, Branches extends string, Out>(
     selectBranch: (input: In) => Branches,
     branches: Record<Branches, Transformation<In, Out>>,
 ): Transformation<In, Out> {
@@ -112,9 +113,7 @@ export function branch<In, Branches extends string, Out>(
     if (branchNames.length === 0)
         throw new Error("Must provide at least 1 branch");
 
-    return function <Final>(
-        next: ConsumerFactory<Out, Final>,
-    ): ConsumerFactory<In, Final> {
+    return function <Final>(next: Consumer<Out, Final>): Consumer<In, Final> {
         return () => {
             const kNext = next();
 
@@ -166,9 +165,7 @@ export function branchZip<
     if (branchNames.length === 0)
         throw new Error("Must provide at least 1 branch");
 
-    return function <Final>(
-        next: ConsumerFactory<Out, Final>,
-    ): ConsumerFactory<In, Final> {
+    return function <Final>(next: Consumer<Out, Final>): Consumer<In, Final> {
         return () => {
             const kNext = next();
 
@@ -237,9 +234,7 @@ export function tap<A>(
     selector: (a: A) => boolean,
     transform: Transformation<A, A>,
 ): Transformation<A, A> {
-    return function <Final>(
-        next: ConsumerFactory<A, Final>,
-    ): ConsumerFactory<A, Final> {
+    return function <Final>(next: Consumer<A, Final>): Consumer<A, Final> {
         return () => {
             const kNext = next();
 
@@ -267,9 +262,7 @@ export function tee<T>(
     selector: (t: T) => boolean,
     observer: (t: T) => void,
 ): Transformation<T, T> {
-    return function <Final>(
-        next: ConsumerFactory<T, Final>,
-    ): ConsumerFactory<T, Final> {
+    return function <Final>(next: Consumer<T, Final>): Consumer<T, Final> {
         return () => {
             const kNext = next();
 
