@@ -1,3 +1,4 @@
+import { identity } from "./basic-combinators.mts";
 import type { Transformation, Consumer } from "./types.mts";
 
 /**
@@ -476,28 +477,10 @@ export function tap<A>(
     selector: (a: A) => boolean,
     transform: Transformation<A, A>,
 ): Transformation<A, A> {
-    return function <Final>(next: Consumer<A, Final>): Consumer<A, Final> {
-        return () => {
-            const kNext = next();
-
-            let isBranchDone = false;
-
-            const kBranched = transform(() => kNext)();
-
-            return {
-                step: (input) => {
-                    if (selector(input)) {
-                        if (isBranchDone) return false;
-                        isBranchDone = kBranched.step(input);
-                        return false;
-                    } else {
-                        return kNext.step(input);
-                    }
-                },
-                collect: kNext.collect,
-            };
-        };
-    };
+    return forkJoin(selector, {
+        truePath: transform,
+        falsePath: identity(),
+    });
 }
 
 /**
