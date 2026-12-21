@@ -420,6 +420,7 @@ export function branchZip<
 
             return {
                 step: (input: In) => {
+                    i++;
                     const selectedBranch = selectBranch(input);
                     if (done.get(selectedBranch)) return allDone();
 
@@ -435,7 +436,7 @@ export function branchZip<
                     return allDone();
                 },
                 collect: () => {
-                    for (const [branchName, isDone] of Object.values(done)) {
+                    for (const [branchName, isDone] of done.entries()) {
                         if (isDone) recency.delete(branchName);
                     }
 
