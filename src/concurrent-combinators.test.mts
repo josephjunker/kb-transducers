@@ -279,6 +279,35 @@ test_branchJoin("basic functionality", () => {
     assert.equal(result, [11, 2, 30, 15, 6, 70, 19, 23]);
 });
 
+test_branchJoin("works with partitionLax", () => {
+    type ModuloThree = "zero" | "one" | "two";
+    function selectBranch(i: number): ModuloThree {
+        switch (i % 3) {
+            case 0:
+                return "zero";
+            case 1:
+                return "one";
+            case 2:
+                return "two";
+            default:
+                throw new Error("TILT: math is broken");
+        }
+    }
+
+    const pipeline = branchJoin(selectBranch, {
+        zero: Pipeline.start(take(2))
+            .into(map((x) => [x]))
+            .end(),
+        one: partitionLax(2),
+        two: partitionLax(3),
+    });
+
+    const input = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
+
+    const result = transformArray(input, pipeline);
+    assert.equal(result, [[3], [1, 4], [6], [2, 5, 8], [7, 10], [11], [13]]);
+});
+
 test_branchJoin.run();
 
 const test_branchZip = suite("branchZip");

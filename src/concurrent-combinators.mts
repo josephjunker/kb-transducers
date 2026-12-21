@@ -226,37 +226,72 @@ export function branchJoin<In, Branches extends string, Out>(
         return () => {
             const kNext = next();
 
-            const done: Record<Branches, boolean> = {} as any;
-            const k: Record<
+            const done: Map<Branches, boolean> = new Map();
+            const recency: Map<Branches, number> = new Map();
+            const calledCollect: Record<Branches, boolean> = {} as any;
+            const k: Map<
                 Branches,
                 {
                     step: (x: In) => boolean;
+                    collect: () => undefined;
                 }
-            > = {} as any;
+            > = new Map();
 
             for (const branchName of branchNames) {
-                done[branchName] = false;
-                k[branchName] = branches[branchName](() => kNext)();
+                done.set(branchName, false);
+                k.set(
+                    branchName,
+                    branches[branchName](() => ({
+                        step: kNext.step,
+                        collect: () => void undefined,
+                    }))(),
+                );
+                recency.set(branchName, 0);
+                calledCollect[branchName] = false;
             }
 
             function allDone() {
                 for (let i = 0; i < branchNames.length; i++) {
                     const branchName = branchNames[i]!;
 
-                    if (!done[branchName]) return false;
+                    if (!done.get(branchName)) return false;
                 }
 
                 return true;
             }
 
+            let recencyCounter = 0;
+
             return {
                 step: (input: In) => {
+                    recencyCounter++;
                     const selectedBranch = selectBranch(input);
-                    if (done[selectedBranch]) return allDone();
-                    done[selectedBranch] = k[selectedBranch].step(input);
+                    if (done.get(selectedBranch)) return allDone();
+                    recency.set(selectedBranch, recencyCounter);
+
+                    const branchIsDone = k.get(selectedBranch)!.step(input);
+                    done.set(selectedBranch, branchIsDone);
+
+                    if (branchIsDone) k.get(selectedBranch)!.collect();
+
                     return allDone();
                 },
-                collect: kNext.collect,
+                collect: () => {
+                    for (const [branchName, isDone] of done.entries()) {
+                        if (isDone) recency.delete(branchName);
+                    }
+
+                    const branchesByLeastRecency = [...recency].sort(
+                        ([_, left], [__, right]) => left - right,
+                    );
+
+                    for (let i = 0; i < branchesByLeastRecency.length; i++) {
+                        const branchToTrigger = branchesByLeastRecency[i]![0];
+                        k.get(branchToTrigger)!.collect();
+                    }
+
+                    return kNext.collect();
+                },
             };
         };
     };
