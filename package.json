@@ -32,6 +32,6 @@
     },
     "repository": {
         "type": "git",
-        "url": "https://github.com/josephjunker/kb-transducers"
+        "url": "git+https://github.com/josephjunker/kb-transducers.git"
     }
 }
