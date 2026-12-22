@@ -614,7 +614,7 @@ test_dedupeBy("basic functionality", () => {
     );
 });
 
-test_dedupe("always removes sequential duplicates", () => {
+test_dedupeBy("always removes sequential duplicates", () => {
     fc.assert(
         fc.property(
             fc.array(

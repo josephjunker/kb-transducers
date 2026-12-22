@@ -17,6 +17,9 @@ import {
 } from "./concurrent-combinators.mts";
 import { transformArray } from "./sugar.mts";
 import { Pipeline } from "./pipeline.mts";
+import { transform } from "./transform.mts";
+import { cycle, forever } from "./producers.mts";
+import { toArray } from "./collectors.mts";
 
 const test_forkJoin = suite("fork");
 
@@ -158,6 +161,23 @@ test_forkJoin("Works with partitionLax and take, again", () => {
     ]);
 });
 
+test_forkJoin("forwards termination", () => {
+    const result = transform(
+        forever(0),
+        Pipeline.start(
+            forkJoin(() => true, {
+                truePath: identity(),
+                falsePath: identity(),
+            }),
+        )
+            .into(take(5))
+            .end(),
+        toArray(),
+    );
+
+    assert.equal(result, [0, 0, 0, 0, 0]);
+});
+
 test_forkJoin.run();
 
 const test_forkZip = suite("forkZip");
@@ -242,6 +262,31 @@ test_forkZip("works with partitionLax and take", () => {
     ]);
 });
 
+test_forkZip("forwards termination", () => {
+    const result = transform(
+        cycle([0, 1]),
+        Pipeline.start(
+            forkZip(
+                (x: number) => x % 2 === 0,
+                {
+                    truePath: identity(),
+                    falsePath: identity(),
+                },
+                (x, y) => [x, y],
+            ),
+        )
+            .into(take(3))
+            .end(),
+        toArray(),
+    );
+
+    assert.equal(result, [
+        [0, 1],
+        [0, 1],
+        [0, 1],
+    ]);
+});
+
 test_forkZip.run();
 
 const test_branchJoin = suite("branch");
@@ -305,6 +350,37 @@ test_branchJoin("works with partitionLax", () => {
 
     const result = transformArray(input, pipeline);
     assert.equal(result, [[3], [1, 4], [6], [2, 5, 8], [7, 10], [11], [13]]);
+});
+
+test_branchJoin("forwards termination", () => {
+    type ModuloThree = "zero" | "one" | "two";
+    function selectBranch(i: number): ModuloThree {
+        switch (i % 3) {
+            case 0:
+                return "zero";
+            case 1:
+                return "one";
+            case 2:
+                return "two";
+            default:
+                throw new Error("TILT: math is broken");
+        }
+    }
+
+    const result = transform(
+        forever(0),
+        Pipeline.start(
+            branchJoin(selectBranch, {
+                zero: identity(),
+                one: identity(),
+                two: identity(),
+            }),
+        )
+            .into(take(5))
+            .end(),
+        toArray(),
+    );
+    assert.equal(result, [0, 0, 0, 0, 0]);
 });
 
 test_branchJoin.run();

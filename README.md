@@ -17,7 +17,7 @@ A basic example:
 ```typescript
 transform(
     fromArray([1, 2, 3, 4]),
-    Pipeline.start(filter((x) => x % 2 === 0))
+    Pipeline.start(filter((x: number) => x % 2 === 0))
         .into(map((x) => x * x))
         .end(),
     toArray(),

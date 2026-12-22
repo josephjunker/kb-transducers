@@ -24,13 +24,23 @@ export function forkJoin<In, Out>(
             let isYesDone = false;
             let isNoDone = false;
 
+            let downstreamTerminated = false;
+
             const kYes = yes(() => ({
-                step: kNext.step,
+                step: (out) => {
+                    const isDone = kNext.step(out);
+                    if (isDone) downstreamTerminated = true;
+                    return isDone;
+                },
                 collect: () => void undefined,
             }))();
 
             const kNo = no(() => ({
-                step: kNext.step,
+                step: (out) => {
+                    const isDone = kNext.step(out);
+                    if (isDone) downstreamTerminated = true;
+                    return isDone;
+                },
                 collect: () => void undefined,
             }))();
 
@@ -51,7 +61,7 @@ export function forkJoin<In, Out>(
                                 kYes.collect();
                             }
                         }
-                        return isYesDone && isNoDone;
+                        return downstreamTerminated || (isYesDone && isNoDone);
                     } else {
                         if (!isNoDone) {
                             sawYesLast = false;
@@ -62,7 +72,7 @@ export function forkJoin<In, Out>(
                                 kNo.collect();
                             }
                         }
-                        return isYesDone && isNoDone;
+                        return downstreamTerminated || (isYesDone && isNoDone);
                     }
                 },
                 collect: () => {
@@ -102,6 +112,7 @@ export function forkZip<In, Left, Right, Out>(
 
             let isYesDone = false;
             let isNoDone = false;
+            let downstreamTerminated = false;
 
             const yesBuffer: Array<Left> = [];
             const noBuffer: Array<Right> = [];
@@ -110,7 +121,9 @@ export function forkZip<In, Left, Right, Out>(
                 step: (left) => {
                     if (noBuffer.length > 0) {
                         const right = noBuffer.shift()!;
-                        return kNext.step(combine(left, right));
+                        const isDone = kNext.step(combine(left, right));
+                        if (isDone) downstreamTerminated = true;
+                        return isDone;
                     } else {
                         yesBuffer.push(left);
                         return false;
@@ -123,7 +136,9 @@ export function forkZip<In, Left, Right, Out>(
                 step: (right) => {
                     if (yesBuffer.length > 0) {
                         const left = yesBuffer.shift()!;
-                        return kNext.step(combine(left, right));
+                        const isDone = kNext.step(combine(left, right));
+                        if (isDone) downstreamTerminated = true;
+                        return isDone;
                     } else {
                         noBuffer.push(right);
                         return false;
@@ -151,7 +166,7 @@ export function forkZip<In, Left, Right, Out>(
                                 yesCollected = true;
                             }
                         }
-                        return isYesDone && isNoDone;
+                        return downstreamTerminated || (isYesDone && isNoDone);
                     } else {
                         if (!isNoDone) {
                             sawYesLast = false;
@@ -162,7 +177,7 @@ export function forkZip<In, Left, Right, Out>(
                                 noCollected = true;
                             }
                         }
-                        return isYesDone && isNoDone;
+                        return downstreamTerminated || (isYesDone && isNoDone);
                     }
                 },
                 collect: () => {
@@ -237,13 +252,18 @@ export function branchJoin<In, Branches extends string, Out>(
                     collect: () => undefined;
                 }
             > = new Map();
+            let downstreamTerminated = false;
 
             for (const branchName of branchNames) {
                 done.set(branchName, false);
                 k.set(
                     branchName,
                     branches[branchName](() => ({
-                        step: kNext.step,
+                        step: (out) => {
+                            const isDone = kNext.step(out);
+                            if (isDone) downstreamTerminated = true;
+                            return isDone;
+                        },
                         collect: () => void undefined,
                     }))(),
                 );
@@ -275,7 +295,7 @@ export function branchJoin<In, Branches extends string, Out>(
 
                     if (branchIsDone) k.get(selectedBranch)!.collect();
 
-                    return allDone();
+                    return downstreamTerminated || allDone();
                 },
                 collect: () => {
                     for (const [branchName, isDone] of done.entries()) {

@@ -252,9 +252,9 @@ export function partitionStrict<A>(size: number): Transformation<A, Array<A>> {
  *
  * @example
  * ```
- * transformArray(partitionBy(
+ * transformArray(
  *     [1, 3, 2, 5, 7, 6, 8],
- *     (x: number) => x % 2 === 0));
+ *     partitionBy((x: number) => x % 2 === 0));
  * // returns [[1, 3], [2], [5, 7], [6, 8]]
  * ```
  */
@@ -396,6 +396,7 @@ export function unique<A>(): Transformation<A, A> {
  * @example
  * ```
  * transformArray(
+ * [
  *     { species: "dog" },
  *     { species: "cat" },
  *     { species: "dog" },
