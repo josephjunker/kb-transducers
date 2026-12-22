@@ -537,6 +537,18 @@ test_tap("works with take", () => {
     assert.equal(result, [2, 2, 6, 4, 10, 6, 8]);
 });
 
+test_tap("forwards termination", () => {
+    const result = transform(
+        forever(0),
+        Pipeline.start(tap(() => true, identity()))
+            .into(take(3))
+            .end(),
+        toArray(),
+    );
+
+    assert.equal(result, [0, 0, 0]);
+});
+
 test_tap.run();
 
 const test_tee = suite("tee");
