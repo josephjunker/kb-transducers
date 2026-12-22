@@ -244,7 +244,6 @@ export function branchJoin<In, Branches extends string, Out>(
 
             const done: Map<Branches, boolean> = new Map();
             const recency: Map<Branches, number> = new Map();
-            const calledCollect: Record<Branches, boolean> = {} as any;
             const k: Map<
                 Branches,
                 {
@@ -268,7 +267,6 @@ export function branchJoin<In, Branches extends string, Out>(
                     }))(),
                 );
                 recency.set(branchName, 0);
-                calledCollect[branchName] = false;
             }
 
             function allDone() {
@@ -390,7 +388,6 @@ export function branchZip<
                 }
             > = {} as any;
             const recency: Map<Branches, number> = new Map();
-            const calledCollect: Record<Branches, boolean> = {} as any;
             let downstreamTerminated = false;
 
             for (const branchName of branchNames) {
@@ -410,7 +407,6 @@ export function branchZip<
                 }))();
 
                 recency.set(branchName, 0);
-                calledCollect[branchName] = false;
             }
 
             function allDone() {
@@ -455,7 +451,6 @@ export function branchZip<
                     if (isDone) {
                         done.set(selectedBranch, isDone);
                         consumers[selectedBranch].collect();
-                        calledCollect[selectedBranch] = true;
                     }
 
                     return allDone();

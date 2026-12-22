@@ -62,7 +62,7 @@ export function range(start: number, endInclusive: number): Producer<number> {
             let i = start + 1;
 
             return (value, done) => {
-                if (i === endInclusive) return done();
+                if (i <= endInclusive) return done();
                 i--;
                 return value(i);
             };

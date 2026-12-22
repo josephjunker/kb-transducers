@@ -10,7 +10,7 @@ import type { Transformation } from "./types.mts";
  * Pipeline
  *     .start(map((x: number) => x + 1))
  *     .into(filter(x => x % 2 === 0))
- *     .end(),
+ *     .end()
  * ```
  */
 export class Pipeline<In, Out> {
