@@ -391,6 +391,7 @@ export function branchZip<
             > = {} as any;
             const recency: Map<Branches, number> = new Map();
             const calledCollect: Record<Branches, boolean> = {} as any;
+            let downstreamTerminated = false;
 
             for (const branchName of branchNames) {
                 done.set(branchName, false);
@@ -401,7 +402,9 @@ export function branchZip<
                         buffers[branchName].push(input);
                         const chunk = getChunk();
                         if (!chunk) return false;
-                        return kNext.step(combine(chunk));
+                        const isDone = kNext.step(combine(chunk));
+                        if (isDone) downstreamTerminated = true;
+                        return isDone;
                     },
                     collect: () => void undefined,
                 }))();
@@ -411,6 +414,8 @@ export function branchZip<
             }
 
             function allDone() {
+                if (downstreamTerminated) return true;
+
                 for (let i = 0; i < branchNames.length; i++) {
                     const branchName = branchNames[i]!;
 
